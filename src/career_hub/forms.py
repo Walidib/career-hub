@@ -1,8 +1,12 @@
 """Base class for forms, with CSRF protection built in."""
 
+# timedelta: a length of time, such as timedelta(hours=1).
 from datetime import timedelta
+
+# Self: "an instance of whichever class this method is called on".
 from typing import Self
 
+# request: the incoming HTTP request. session: the signed cookie data.
 from flask import request, session
 from wtforms import Form
 from wtforms.csrf.core import CSRFTokenField
@@ -25,6 +29,7 @@ class SecureForm(Form):
     # Added by WTForms when CSRF is on; declared here so mypy knows about it.
     csrf_token: CSRFTokenField
 
+    # A class inside a class: WTForms reads its options from this inner Meta class.
     class Meta:
         """WTForms options: turn on session-based CSRF tokens."""
 
@@ -33,16 +38,19 @@ class SecureForm(Form):
         csrf_time_limit = CSRF_TIME_LIMIT
 
     @classmethod
+    # Returns Self, so SignInForm.from_request() is typed as a SignInForm.
     def from_request(cls) -> Self:
         """Build the form for the current request.
 
         On POST it is filled with the submitted data, ready for validate();
         on GET it starts empty.
         """
+        # request.form holds the submitted form fields; None means "nothing submitted".
         formdata = request.form if request.method == "POST" else None
         return cls(
             formdata=formdata,
             meta={
+                # Tokens are signed with SECRET_KEY; .encode() turns the string into bytes.
                 "csrf_secret": get_settings().secret_key.encode(),
                 "csrf_context": session,
             },
@@ -51,4 +59,5 @@ class SecureForm(Form):
     @property
     def csrf_failed(self) -> bool:
         """True when validation failed because the CSRF token was missing, wrong or expired."""
+        # errors is a list; bool() of a list is True when it isn't empty.
         return bool(self.csrf_token.errors)

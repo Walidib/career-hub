@@ -1,5 +1,7 @@
 """Sign-in and sign-out pages."""
 
+# abort(400) stops the request and shows the 400 error page.
+# render_template fills a Jinja template with values and returns the HTML.
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 
@@ -8,6 +10,7 @@ from career_hub.accounts.forms import SignInForm, SignOutForm
 from career_hub.accounts.service import authenticate
 from career_hub.db import get_session
 
+# The blueprint's name, "auth", prefixes its endpoints: url_for("auth.sign_in").
 bp = Blueprint("auth", __name__)
 
 SIGN_IN_FAILED = "Email or password is incorrect."
@@ -16,7 +19,9 @@ FORM_EXPIRED = "The form expired. Please try again."
 
 def _after_sign_in_url() -> str:
     """Where to go after signing in: `next` if it's a safe path, else the dashboard."""
+    # request.args holds the query string: "?next=/owner/" gives "/owner/".
     target = request.args.get("next")
+    # A conditional expression: `A if condition else B`.
     return target if target and is_safe_redirect(target) else url_for("owner.dashboard")
 
 
@@ -29,7 +34,10 @@ def sign_in() -> ResponseReturnValue:
 
     form = SignInForm.from_request()
     if request.method == "POST":
+        # validate() runs every field's validators and the CSRF check.
         if form.validate():
+            # form.email.data is the submitted value, or None; `or ""` turns
+            # None into an empty string so the types match.
             user = authenticate(
                 get_session(), email=form.email.data or "", password=form.password.data or ""
             )
@@ -40,8 +48,10 @@ def sign_in() -> ResponseReturnValue:
             flash(SIGN_IN_FAILED, "error")
         elif form.csrf_failed:
             flash(FORM_EXPIRED, "error")
+            # Returning (html, 400) sends the page with status code 400.
             return render_template("accounts/sign_in.html", form=form), 400
 
+    # `form=form` makes the form available as `form` inside the template.
     return render_template("accounts/sign_in.html", form=form)
 
 

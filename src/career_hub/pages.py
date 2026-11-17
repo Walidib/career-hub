@@ -11,6 +11,7 @@ bp = Blueprint("pages", __name__)
 
 # Main navigation as (endpoint, label). Later tasks add the CV, portfolio and
 # booking pages here.
+# list[tuple[str, str]]: a list of pairs of strings, (endpoint, label).
 NAV_ITEMS: list[tuple[str, str]] = [
     ("pages.home", "Home"),
 ]
@@ -24,6 +25,7 @@ def layout_context() -> dict[str, Any]:
     """Values every template can use: the navigation items and the current year."""
     return {
         "nav_items": NAV_ITEMS,
+        # .year reads one part of the date.
         "current_year": datetime.now(UTC).year,
     }
 

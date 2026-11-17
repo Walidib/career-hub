@@ -1,6 +1,9 @@
 """Sign-in and sign-out forms."""
 
+# Field types: each becomes an <input> of the matching type when rendered.
 from wtforms import EmailField, PasswordField
+
+# Validators run on validate(): DataRequired = not empty, Length = size limits.
 from wtforms.validators import DataRequired, Length
 
 from career_hub.accounts.models import EMAIL_MAX_LENGTH
@@ -15,9 +18,12 @@ class SignInForm(SecureForm):
     decided by accounts.service.authenticate.
     """
 
+    # Fields are class attributes. WTForms turns each into a field object on
+    # the form, so `form.email.data` is what the visitor typed.
     email = EmailField(
-        "Email",
+        "Email",  # the label shown next to the input
         validators=[DataRequired(), Length(max=EMAIL_MAX_LENGTH)],
+        # render_kw adds HTML attributes: autocomplete helps password managers.
         render_kw={"autocomplete": "username"},
     )
     password = PasswordField(
@@ -27,5 +33,6 @@ class SignInForm(SecureForm):
     )
 
 
+# A class can have a docstring as its only content; nothing else is needed.
 class SignOutForm(SecureForm):
     """No fields: only the CSRF token, so another site can't sign the owner out."""

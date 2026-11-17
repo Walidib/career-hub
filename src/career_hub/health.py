@@ -2,11 +2,13 @@
 
 from flask import Blueprint
 
+# A blueprint named "health": its route is the endpoint "health.healthz".
 bp = Blueprint("health", __name__)
 
 
 # Handles GET /healthz. Flask turns the returned dict into a JSON response.
 @bp.get("/healthz")
+# dict[str, str]: a dictionary with string keys and string values.
 def healthz() -> dict[str, str]:
     """Return {"status": "ok"} with status 200 while the app is running.
 

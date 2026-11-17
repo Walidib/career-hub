@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+# sys.stdout: where print() output goes.
 import sys
+
+# files("career_hub") locates the installed package's folder, wherever it is.
 from importlib.resources import files
 
+# click: the library Flask's `flask` command line is built on.
 import click
+
+# alembic.command has one function per Alembic command (upgrade, revision …).
 from alembic import command
 from alembic.config import Config
 from flask import Flask
@@ -17,6 +23,9 @@ from career_hub.config import get_settings
 # commands automatically run inside a Flask app context.
 db_cli = AppGroup("db", help="Database migrations (Alembic).")
 
+# Names new migration files like 2026_11_17_1915-<id>_<message>.py, so they sort by date.
+# %(year)d is a placeholder; %% escapes the % because Alembic's config treats % specially.
+# .2d pads to two digits, so May is 05.
 FILE_TEMPLATE = "%%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d-%%(rev)s_%%(slug)s"
 
 
@@ -31,16 +40,19 @@ def alembic_config(database_url: str | None = None) -> Config:
     # Pass stdout explicitly: Alembic's default is bound at import time, which
     # bypasses later redirection (for example Click's test runner).
     config = Config(stdout=sys.stdout)
+    # The / operator joins path parts, like os.path.join; str() turns the path into text.
     config.set_main_option("script_location", str(files("career_hub") / "migrations"))
     config.set_main_option("file_template", FILE_TEMPLATE)
     # Lint and format each new migration file, so it passes pre-commit as generated.
     config.set_section_option("post_write_hooks", "hooks", "ruff_fix, ruff_format")
+    # Looping over pairs and unpacking each one: name, args = ("ruff_fix", "check --fix").
     for name, args in (("ruff_fix", "check --fix"), ("ruff_format", "format")):
         config.set_section_option("post_write_hooks", f"{name}.type", "module")
         config.set_section_option("post_write_hooks", f"{name}.module", "ruff")
         config.set_section_option(
             "post_write_hooks", f"{name}.options", f"{args} REVISION_SCRIPT_FILENAME"
         )
+    # attributes is a dict passed through to migrations/env.py.
     config.attributes["database_url"] = database_url or get_settings().database_url
     return config
 

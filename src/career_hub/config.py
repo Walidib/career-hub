@@ -1,15 +1,25 @@
 """Typed application settings, loaded from environment variables."""
 
+# Lets type hints mention a class before it's fully defined, such as
+# `-> Settings` inside the Settings class itself.
 from __future__ import annotations
 
+# os.environ: the process's environment variables.
 import os
 import secrets
+
+# Mapping: any read-only dict-like object (os.environ and plain dicts both fit).
 from collections.abc import Mapping
 from dataclasses import dataclass
+
+# StrEnum: a fixed set of named values that also behave as strings.
 from enum import StrEnum
 from typing import Any
 
+# current_app: the app handling the current request or command.
 from flask import current_app
+
+# URL.create builds a database URL from parts; make_url parses one from text.
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
@@ -25,6 +35,7 @@ class ConfigError(Exception):
 class Environment(StrEnum):
     """Where the app runs. Picked with the APP_ENV variable."""
 
+    # Each member has a name and a value: Environment.DEVELOPMENT == "development".
     DEVELOPMENT = "development"
     TESTING = "testing"
     PRODUCTION = "production"
@@ -38,6 +49,7 @@ class Environment(StrEnum):
 class Settings:
     """All app settings, typed and validated. Built with Settings.from_env()."""
 
+    # Dataclass fields: a name and a type. @dataclass builds __init__ from them.
     environment: Environment
     secret_key: str
     database_url: str
@@ -47,6 +59,7 @@ class Settings:
     @property
     def debug(self) -> bool:
         """True in development: Flask shows detailed error pages."""
+        # `is` checks it's the very same object; enum members are unique, so it's safe.
         return self.environment is Environment.DEVELOPMENT
 
     @property
@@ -57,6 +70,7 @@ class Settings:
     # @classmethod: called on the class, Settings.from_env(), as an
     # alternative constructor. `cls` is the Settings class itself.
     @classmethod
+    # `= None` makes `env` optional: callers can leave it out.
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         """Build settings from environment variables.
 
@@ -64,8 +78,10 @@ class Settings:
         required in production; in development and testing a random key is
         generated, so signed sessions reset when the app restarts.
         """
+        # Use the real environment unless a mapping was passed in (tests pass dicts).
         env = os.environ if env is None else env
         environment = _environment(env)
+        # cls(...) calls the class itself, which runs the __init__ that @dataclass wrote.
         return cls(
             environment=environment,
             secret_key=_secret_key(env, environment),
@@ -86,16 +102,22 @@ class Settings:
 
 def get_settings() -> Settings:
     """The typed settings of the running app (needs an app context)."""
+    # app.extensions is a dict where an app can keep its own objects.
+    # Annotating the variable tells mypy the type, as the dict holds Any.
     settings: Settings = current_app.extensions[SETTINGS_KEY]
     return settings
 
 
 def _environment(env: Mapping[str, str]) -> Environment:
     """Read APP_ENV, defaulting to development, and reject unknown values."""
+    # env.get(key, default) returns the default when the variable isn't set.
     raw = env.get("APP_ENV", Environment.DEVELOPMENT)
     try:
+        # Environment("production") looks up the member with that value, or raises ValueError.
         return Environment(raw)
     except ValueError:
+        # `e.value for e in Environment` is a generator expression: it yields each
+        # value in turn, and ", ".join() glues them into one string.
         allowed = ", ".join(e.value for e in Environment)
         msg = f"APP_ENV must be one of: {allowed} (got {raw!r})"
         raise ConfigError(msg) from None
@@ -110,11 +132,13 @@ def _secret_key(env: Mapping[str, str], environment: Environment) -> str:
     if environment is Environment.PRODUCTION:
         if len(secret_key) < MIN_PRODUCTION_SECRET_LENGTH:
             msg = (
+                # Strings next to each other inside brackets are joined into one string.
                 f"SECRET_KEY must be set to at least {MIN_PRODUCTION_SECRET_LENGTH} "
                 "characters in production"
             )
             raise ConfigError(msg)
         return secret_key
+    # `a or b` gives a if it's non-empty, otherwise b: a random key when none is set.
     return secret_key or secrets.token_hex(32)
 
 
@@ -136,9 +160,11 @@ def _database_url(env: Mapping[str, str], environment: Environment) -> str:
         username=env.get("POSTGRES_USER", "career_hub"),
         password=env.get("POSTGRES_PASSWORD", "career_hub"),
         host=env.get("POSTGRES_HOST", "localhost"),
+        # Environment variables are always strings; int() converts to a number.
         port=int(env.get("POSTGRES_PORT", "5433")),
         database=env.get("POSTGRES_DB", "career_hub"),
     )
+    # Turn the URL object back into text, keeping the password (str(url) hides it).
     return url.render_as_string(hide_password=False)
 
 
@@ -149,7 +175,9 @@ def _normalise_url(raw: str) -> str:
     except ArgumentError:
         msg = "DATABASE_URL is not a valid database URL"
         raise ConfigError(msg) from None
+    # {…} with plain values is a set; `in` checks membership.
     if url.get_backend_name() not in {"postgres", "postgresql"}:
         msg = f"DATABASE_URL must point to PostgreSQL (got {url.get_backend_name()!r})"
         raise ConfigError(msg)
+    # URL objects can't be changed; .set() returns a copy with the new driver.
     return url.set(drivername=DRIVER).render_as_string(hide_password=False)

@@ -4,8 +4,11 @@ The password is always typed at a hidden prompt, never passed as an
 argument, so it doesn't end up in shell history.
 """
 
+# click: the library Flask's `flask` command line is built on.
 import click
 from flask import Flask
+
+# with_appcontext: a decorator that runs a command inside the Flask app.
 from flask.cli import with_appcontext
 
 from career_hub.accounts.passwords import WeakPasswordError
@@ -18,6 +21,8 @@ def _prompt_password() -> str:
 
     Click keeps asking until both entries match, and never echoes what is typed.
     """
+    # click.prompt asks a question in the terminal and returns the answer.
+    # hide_input hides the typing; confirmation_prompt asks a second time to compare.
     password: str = click.prompt("Password", hide_input=True, confirmation_prompt="Repeat password")
     return password
 
@@ -41,6 +46,7 @@ def create_owner_command(email: str) -> None:
         # ClickException prints "Error: <message>" and exits with code 1,
         # without a traceback. `from None` hides the original exception.
         raise click.ClickException(str(exc)) from None
+    # click.echo is click's print(): it works the same in terminals and tests.
     click.echo(f"Created owner account for {user.email}.")
 
 
