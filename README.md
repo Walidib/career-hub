@@ -99,6 +99,18 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
+Pre-commit runs ruff, mypy, gitleaks (secret scanning) and basic file checks before every commit. Install the Git hook once after cloning:
+
+```bash
+uv run pre-commit install
+```
+
+To run every hook on the whole repository:
+
+```bash
+uv run pre-commit run --all-files
+```
+
 On every push and pull request, GitHub Actions runs ruff, mypy in strict mode and the pytest suite against a PostgreSQL service container.
 
 ## Roadmap

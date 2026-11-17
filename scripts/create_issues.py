@@ -80,8 +80,11 @@ def gh(*args: str) -> str:
 
 def existing_milestones() -> set[str]:
     output = gh(
-        "api", "--paginate", "repos/{owner}/{repo}/milestones?state=all",
-        "--jq", ".[].title",
+        "api",
+        "--paginate",
+        "repos/{owner}/{repo}/milestones?state=all",
+        "--jq",
+        ".[].title",
     )
     return set(output.splitlines())
 
@@ -101,7 +104,9 @@ def ensure_project(title: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--project", help="GitHub project title to add issues to (created if missing)")
+    parser.add_argument(
+        "--project", help="GitHub project title to add issues to (created if missing)"
+    )
     parser.add_argument("--dry-run", action="store_true", help="print what would be created")
     args = parser.parse_args()
 
@@ -132,10 +137,14 @@ def main() -> None:
             print(f"Skipped (already exists): {task.title}")
             continue
         command = [
-            "issue", "create",
-            "--title", task.title,
-            "--body", task.body,
-            "--milestone", task.epic,
+            "issue",
+            "create",
+            "--title",
+            task.title,
+            "--body",
+            task.body,
+            "--milestone",
+            task.epic,
         ]
         if args.project:
             command += ["--project", args.project]

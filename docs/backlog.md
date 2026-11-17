@@ -8,7 +8,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
 
 - [x] **CH-002 Project setup with uv.** `pyproject.toml`, Python 3.14, `src/career_hub` package layout, dev dependencies (pytest, mypy, ruff, pre-commit).
   *Done when:* `uv sync` works and `uv run pytest` runs.
-- [ ] **CH-003 Code quality tooling.** ruff rules and formatting, `mypy --strict`, pre-commit hooks for ruff, mypy and gitleaks.
+- [x] **CH-003 Code quality tooling.** ruff rules and formatting, `mypy --strict`, pre-commit hooks for ruff, mypy and gitleaks.
   *Done when:* `pre-commit run --all-files` passes.
 - [ ] **CH-004 App factory and config.** `create_app()`, typed settings loaded from environment variables, separate development, test and production config, a `/healthz` endpoint.
   *Done when:* a test calls `/healthz` and gets 200.
