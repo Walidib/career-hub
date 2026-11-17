@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from importlib.resources import files
 
 import click
@@ -17,13 +18,17 @@ db_cli = AppGroup("db", help="Database migrations (Alembic).")
 FILE_TEMPLATE = "%%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d-%%(rev)s_%%(slug)s"
 
 
-def alembic_config() -> Config:
+def alembic_config(database_url: str | None = None) -> Config:
     """Alembic config built in code, so no alembic.ini is needed.
+
+    Uses the running app's database unless a URL is passed (tests pass one).
 
     The migrations live inside the package, so they ship in the production
     image along with the code.
     """
-    config = Config()
+    # Pass stdout explicitly: Alembic's default is bound at import time, which
+    # bypasses later redirection (for example Click's test runner).
+    config = Config(stdout=sys.stdout)
     config.set_main_option("script_location", str(files("career_hub") / "migrations"))
     config.set_main_option("file_template", FILE_TEMPLATE)
     # Lint and format each new migration file, so it passes pre-commit as generated.
@@ -34,7 +39,7 @@ def alembic_config() -> Config:
         config.set_section_option(
             "post_write_hooks", f"{name}.options", f"{args} REVISION_SCRIPT_FILENAME"
         )
-    config.attributes["database_url"] = get_settings().database_url
+    config.attributes["database_url"] = database_url or get_settings().database_url
     return config
 
 

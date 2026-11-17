@@ -6,11 +6,12 @@ from career_hub import cli, db, health
 from career_hub.config import SETTINGS_KEY, Settings
 
 
-def create_app(settings: Settings | None = None) -> Flask:
+def create_app(settings: Settings | None = None, database: db.Database | None = None) -> Flask:
     """Create and configure the Flask app.
 
-    Settings come from environment variables unless passed in, which lets
-    tests build an app with exactly the settings they need.
+    Settings come from environment variables and the database from the
+    settings, unless passed in. Tests pass both, so each test runs inside a
+    transaction that is rolled back afterwards.
     """
     settings = settings or Settings.from_env()
 
@@ -18,7 +19,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     app.config.from_mapping(settings.flask_config())
     app.extensions[SETTINGS_KEY] = settings
 
-    db.init_app(app, db.create_database(settings.database_url))
+    db.init_app(app, database or db.create_database(settings.database_url))
     cli.init_app(app)
     app.register_blueprint(health.bp)
 

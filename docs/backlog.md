@@ -16,7 +16,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
   *Done when:* `docker compose up` serves `/healthz`.
 - [x] **CH-006 Database setup.** SQLAlchemy 2.0 engine and session handling, Alembic migrations, a first empty migration.
   *Done when:* `flask db upgrade` runs against the Compose database.
-- [ ] **CH-007 Test infrastructure.** pytest fixtures for the app, test client and a real PostgreSQL test database, with each test rolled back afterwards.
+- [x] **CH-007 Test infrastructure.** pytest fixtures for the app, test client and a real PostgreSQL test database, with each test rolled back afterwards.
   *Done when:* a test writes to the database and the next test sees a clean one.
 - [ ] **CH-008 Continuous integration.** GitHub Actions running ruff, mypy and pytest with a PostgreSQL service container, plus a coverage report.
   *Done when:* the workflow passes on a pull request.

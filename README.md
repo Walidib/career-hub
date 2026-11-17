@@ -133,6 +133,16 @@ The health check at `/healthz` returns `{"status": "ok"}`.
 
 ## Tests and code quality
 
+Tests run against a real PostgreSQL database, not SQLite, so they exercise the same constraints and SQL as production. Start the Compose database first:
+
+```bash
+docker compose up -d db
+```
+
+- The test run creates `<POSTGRES_DB>_test` on that server, recreates it, and applies every migration once per run. Set `TEST_DATABASE_URL` to use a different server, as CI does.
+- Each test runs inside a transaction that is rolled back afterwards, so tests never see each other's data, even when the code under test commits.
+- The migration tests check that every migration upgrades and downgrades cleanly, and that the models match the migrations.
+
 ```bash
 uv run pytest --cov
 uv run mypy
