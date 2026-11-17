@@ -15,6 +15,7 @@ target_metadata = Base.metadata
 
 
 def _database_url() -> str:
+    """The URL passed in by `flask db`, or the app settings' URL when run another way."""
     url = context.config.attributes.get("database_url")
     return url if isinstance(url, str) else Settings.from_env().database_url
 
@@ -32,6 +33,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    """Connect to the database and run the migrations inside one transaction."""
     engine = create_engine(_database_url())
     with engine.connect() as connection:
         context.configure(

@@ -51,6 +51,7 @@ select = [
     "PTH",     # pathlib over os.path
     "PT",      # pytest style
     "RUF",     # ruff's own rules
+    "D1",      # docstrings required on modules, classes and functions
 ]
 
 [tool.ruff.lint.per-file-ignores]

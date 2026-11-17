@@ -13,15 +13,15 @@ class AccountError(Exception):
 
 
 class InvalidEmailError(AccountError):
-    pass
+    """The email address is not valid."""
 
 
 class OwnerExistsError(AccountError):
-    pass
+    """An owner account already exists; only one is allowed."""
 
 
 class OwnerNotFoundError(AccountError):
-    pass
+    """No account has the given email address."""
 
 
 def normalise_email(email: str) -> str:
@@ -36,6 +36,7 @@ def normalise_email(email: str) -> str:
 
 
 def owner_exists(session: Session) -> bool:
+    """Return True if the owner account has already been created."""
     return (session.scalar(select(func.count()).select_from(User)) or 0) > 0
 
 
@@ -54,6 +55,11 @@ def create_owner(session: Session, *, email: str, password: str) -> User:
 
 
 def set_owner_password(session: Session, *, email: str, password: str) -> User:
+    """Replace the owner's password, after checking it against the rules.
+
+    Raises OwnerNotFoundError if no account has that email, and
+    WeakPasswordError if the new password breaks a rule.
+    """
     email = normalise_email(email)
     user = session.scalar(select(User).where(User.email == email))
     if user is None:

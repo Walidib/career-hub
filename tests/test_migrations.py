@@ -23,6 +23,7 @@ def scratch_url(database_url: str, engine: Engine) -> Iterator[str]:
 
 
 def _tables(database_url: str) -> set[str]:
+    """Names of the tables in a database."""
     engine = create_engine(database_url)
     try:
         return set(inspect(engine).get_table_names())
@@ -31,6 +32,7 @@ def _tables(database_url: str) -> set[str]:
 
 
 def test_upgrade_downgrade_upgrade(scratch_url: str) -> None:
+    """Every migration applies, reverses and applies again on an empty database."""
     config = alembic_config(scratch_url)
 
     command.upgrade(config, "head")

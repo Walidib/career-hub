@@ -1,3 +1,5 @@
+"""The custom 404 and 500 pages."""
+
 from unittest.mock import patch
 
 import pytest
@@ -8,6 +10,7 @@ from career_hub.db import get_session, rollback_current_session
 
 
 def test_unknown_url_shows_the_custom_404_page(client: FlaskClient) -> None:
+    """An unknown URL gets the custom page, inside the normal layout, with status 404."""
     response = client.get("/this-page-does-not-exist")
     html = response.get_data(as_text=True)
 
@@ -24,6 +27,7 @@ def failing_app(app: Flask) -> Flask:
 
     @app.get("/_test/boom")
     def boom() -> str:
+        """A route that opens a database session, then crashes."""
         get_session()  # the request opened a session before failing
         msg = "boom"
         raise RuntimeError(msg)
@@ -32,6 +36,7 @@ def failing_app(app: Flask) -> Flask:
 
 
 def test_unhandled_error_shows_the_custom_500_page(failing_app: Flask) -> None:
+    """A crash shows the custom 500 page without internal details."""
     response = failing_app.test_client().get("/_test/boom")
     html = response.get_data(as_text=True)
 
@@ -41,6 +46,7 @@ def test_unhandled_error_shows_the_custom_500_page(failing_app: Flask) -> None:
 
 
 def test_500_page_rolls_back_the_requests_session(failing_app: Flask) -> None:
+    """The 500 handler undoes the failed request's database work."""
     with patch("career_hub.errors.rollback_current_session") as rollback:
         failing_app.test_client().get("/_test/boom")
 
@@ -48,6 +54,7 @@ def test_500_page_rolls_back_the_requests_session(failing_app: Flask) -> None:
 
 
 def test_rollback_without_a_session_does_nothing(app: Flask) -> None:
+    """Rolling back when no session was opened neither fails nor creates one."""
     with app.app_context():
         rollback_current_session()  # must not create or fail on a missing session
         assert "db_session" not in g

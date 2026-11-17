@@ -31,6 +31,7 @@ load_dotenv()
 
 
 def _test_database_url() -> str:
+    """The test database URL: TEST_DATABASE_URL, or the app's URL with `_test` added."""
     explicit = os.environ.get("TEST_DATABASE_URL")
     if explicit:
         return explicit
@@ -47,10 +48,17 @@ def recreate_database(database_url: str) -> None:
 
 
 def drop_database(database_url: str) -> None:
+    """Delete the database, if it exists."""
     _admin_execute(database_url, "DROP DATABASE IF EXISTS {name} WITH (FORCE)")
 
 
 def _admin_execute(database_url: str, *statements: str) -> None:
+    """Run CREATE/DROP DATABASE statements from the server's `postgres` database.
+
+    These statements can't run inside a transaction or while connected to the
+    database they change, hence the separate AUTOCOMMIT connection. As a safety
+    guard, only databases whose name ends in `_test` can be touched.
+    """
     url = make_url(database_url)
     name = url.database
     if not name or not name.endswith("_test"):
@@ -72,13 +80,21 @@ def _admin_execute(database_url: str, *statements: str) -> None:
         admin.dispose()
 
 
+# @pytest.fixture marks a function as a fixture: a test (or another fixture)
+# that names it as a parameter receives its return value. A fixture that
+# `yield`s runs the code after `yield` as clean-up once the test is done.
+# scope="session" creates it once for the whole test run instead of per test.
+# This file is conftest.py, so its fixtures are available to every test file
+# without importing them.
 @pytest.fixture(scope="session")
 def database_url() -> str:
+    """The URL of the test database, shared by the whole test run."""
     return _test_database_url()
 
 
 @pytest.fixture(scope="session")
 def engine(database_url: str) -> Iterator[Engine]:
+    """Recreate and migrate the test database once per run, and connect to it."""
     recreate_database(database_url)
     command.upgrade(alembic_config(database_url), "head")
     engine = create_engine(database_url)
@@ -115,6 +131,7 @@ def database(engine: Engine, connection: Connection) -> Database:
 
 @pytest.fixture
 def db_session(database: Database) -> Iterator[Session]:
+    """A database session for one test; its changes are rolled back afterwards."""
     session = database.session_factory()
     yield session
     session.close()
@@ -122,6 +139,7 @@ def db_session(database: Database) -> Iterator[Session]:
 
 @pytest.fixture
 def settings(database_url: str) -> Settings:
+    """Settings for the test environment, pointing at the test database."""
     return Settings(
         environment=Environment.TESTING,
         secret_key="test-secret",
@@ -131,14 +149,17 @@ def settings(database_url: str) -> Settings:
 
 @pytest.fixture
 def app(settings: Settings, database: Database) -> Flask:
+    """A Flask app that uses the test settings and the test's rolled-back transaction."""
     return create_app(settings, database=database)
 
 
 @pytest.fixture
 def client(app: Flask) -> FlaskClient:
+    """A test client that sends requests to the app without a real server."""
     return app.test_client()
 
 
 @pytest.fixture
 def runner(app: Flask) -> FlaskCliRunner:
+    """Runs `flask` commands against the app and captures their output."""
     return app.test_cli_runner()

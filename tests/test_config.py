@@ -1,3 +1,5 @@
+"""Settings: environments, secret keys, database URLs, and how they reach Flask."""
+
 import pytest
 from flask import Flask
 from sqlalchemy.engine import make_url
@@ -21,6 +23,7 @@ PRODUCTION_ENV = {
 
 
 def test_defaults_to_development_with_generated_key() -> None:
+    """With no variables set, the app runs in development with a random secret key."""
     settings = Settings.from_env({})
 
     assert settings.environment is Environment.DEVELOPMENT
@@ -30,16 +33,19 @@ def test_defaults_to_development_with_generated_key() -> None:
 
 
 def test_development_uses_secret_key_when_set() -> None:
+    """A SECRET_KEY set in development is used instead of a random one."""
     settings = Settings.from_env({"SECRET_KEY": "my-dev-key"})
 
     assert settings.secret_key == "my-dev-key"
 
 
 def test_generated_keys_differ_between_runs() -> None:
+    """Each start generates a new random key, so none is predictable."""
     assert Settings.from_env({}).secret_key != Settings.from_env({}).secret_key
 
 
 def test_testing_environment() -> None:
+    """APP_ENV=testing turns on testing and turns off debug."""
     settings = Settings.from_env({"APP_ENV": "testing"})
 
     assert settings.testing
@@ -47,17 +53,24 @@ def test_testing_environment() -> None:
 
 
 def test_unknown_environment_is_rejected() -> None:
+    """A typo in APP_ENV stops the app instead of silently using development."""
+    # pytest.raises passes only if the block raises ConfigError, and `match`
+    # checks the error message with a regular expression.
     with pytest.raises(ConfigError, match="APP_ENV must be one of"):
         Settings.from_env({"APP_ENV": "staging"})
 
 
+# @pytest.mark.parametrize runs the test once per value in the list, passing
+# it as the `secret_key` argument. Each run is reported as its own test.
 @pytest.mark.parametrize("secret_key", ["", "too-short"])
 def test_production_requires_a_strong_secret_key(secret_key: str) -> None:
+    """Production refuses a missing or short SECRET_KEY."""
     with pytest.raises(ConfigError, match="SECRET_KEY"):
         Settings.from_env({**PRODUCTION_ENV, "SECRET_KEY": secret_key})
 
 
 def test_production_settings() -> None:
+    """Production uses the given key and URL, without debug, and with secure cookies."""
     settings = Settings.from_env(PRODUCTION_ENV)
 
     assert settings.secret_key == STRONG_KEY
@@ -68,17 +81,22 @@ def test_production_settings() -> None:
 
 
 def test_create_app_applies_settings(app: Flask) -> None:
+    """The settings reach Flask's own config."""
     assert app.config["TESTING"] is True
     assert app.config["DEBUG"] is False
     assert app.config["SECRET_KEY"] == "test-secret"
 
 
 def test_get_settings_returns_the_apps_settings(app: Flask) -> None:
+    """get_settings() returns the typed settings of the running app."""
     with app.app_context():
         assert get_settings().environment is Environment.TESTING
 
 
 def test_create_app_reads_environment_variables(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without explicit settings, create_app() reads the environment variables."""
+    # monkeypatch.setenv sets an environment variable for this test only;
+    # pytest restores the original environment afterwards.
     for name, value in PRODUCTION_ENV.items():
         monkeypatch.setenv(name, value)
 
@@ -89,6 +107,7 @@ def test_create_app_reads_environment_variables(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_database_url_built_from_postgres_variables() -> None:
+    """Without DATABASE_URL, the URL is built from POSTGRES_*, keeping special characters."""
     settings = Settings.from_env(
         {
             "POSTGRES_USER": "alice",
@@ -106,6 +125,7 @@ def test_database_url_built_from_postgres_variables() -> None:
 
 
 def test_database_url_defaults_match_docker_compose() -> None:
+    """With nothing set, the URL points at the Compose database on localhost:5433."""
     url = make_url(Settings.from_env({}).database_url)
 
     assert (url.host, url.port, url.database) == ("localhost", 5433, "career_hub")
@@ -120,6 +140,7 @@ def test_database_url_defaults_match_docker_compose() -> None:
     ],
 )
 def test_database_url_is_normalised_to_psycopg(raw: str) -> None:
+    """postgres:// and postgresql:// URLs from hosting providers use the psycopg driver."""
     settings = Settings.from_env({"DATABASE_URL": raw})
 
     assert settings.database_url == "postgresql+psycopg://u:pw@db.example.com:5432/app"
@@ -127,10 +148,12 @@ def test_database_url_is_normalised_to_psycopg(raw: str) -> None:
 
 @pytest.mark.parametrize("raw", ["not a url", "sqlite:///local.db"])
 def test_invalid_database_url_is_rejected(raw: str) -> None:
+    """Malformed URLs and non-PostgreSQL databases are refused."""
     with pytest.raises(ConfigError, match="DATABASE_URL"):
         Settings.from_env({"DATABASE_URL": raw})
 
 
 def test_production_requires_database_url() -> None:
+    """Production never falls back to the local database."""
     with pytest.raises(ConfigError, match="DATABASE_URL must be set"):
         Settings.from_env({"APP_ENV": "production", "SECRET_KEY": STRONG_KEY})

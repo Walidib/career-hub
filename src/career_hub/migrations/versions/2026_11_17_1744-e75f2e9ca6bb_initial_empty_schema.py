@@ -12,8 +12,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    """Apply this migration."""
     pass
 
 
 def downgrade() -> None:
+    """Undo this migration."""
     pass

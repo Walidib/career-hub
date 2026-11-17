@@ -13,6 +13,7 @@ probe = Table("isolation_probe", MetaData(), Column("id", Integer, primary_key=T
 
 
 def _row_count(session: Session) -> int:
+    """The number of rows in the probe table."""
     return session.scalar(select(func.count()).select_from(probe)) or 0
 
 
@@ -21,6 +22,7 @@ def _row_count(session: Session) -> int:
 def test_committed_rows_do_not_leak_between_tests(
     run: int, connection: Connection, db_session: Session
 ) -> None:
+    """A committed row and a created table are gone in the next test."""
     assert not inspect(connection).has_table(probe.name)
     probe.create(connection)
 
@@ -32,6 +34,7 @@ def test_committed_rows_do_not_leak_between_tests(
 
 @pytest.mark.parametrize("run", [1, 2])
 def test_request_sessions_are_rolled_back_too(run: int, app: Flask, connection: Connection) -> None:
+    """Commits made through the app's request session are rolled back as well."""
     probe.create(connection)
 
     with app.app_context():

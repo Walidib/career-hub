@@ -13,6 +13,8 @@ from flask.cli import AppGroup
 
 from career_hub.config import get_settings
 
+# A group of commands under `flask db`. An AppGroup is a click group whose
+# commands automatically run inside a Flask app context.
 db_cli = AppGroup("db", help="Database migrations (Alembic).")
 
 FILE_TEMPLATE = "%%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d-%%(rev)s_%%(slug)s"
@@ -43,6 +45,10 @@ def alembic_config(database_url: str | None = None) -> Config:
     return config
 
 
+# @db_cli.command adds `flask db upgrade` to the group.
+# @click.argument is a positional value (`flask db upgrade <revision>`),
+#   defaulting to "head", the latest migration.
+# @click.option("--sql", is_flag=True) is an on/off switch: present means True.
 @db_cli.command("upgrade")
 @click.argument("revision", default="head")
 @click.option("--sql", is_flag=True, help="Print the SQL instead of running it.")
@@ -51,6 +57,7 @@ def upgrade(revision: str, sql: bool) -> None:
     command.upgrade(alembic_config(), revision, sql=sql)
 
 
+# "-1" means one migration back; "base" would undo them all.
 @db_cli.command("downgrade")
 @click.argument("revision", default="-1")
 def downgrade(revision: str) -> None:
@@ -58,6 +65,7 @@ def downgrade(revision: str) -> None:
     command.downgrade(alembic_config(), revision)
 
 
+# -m/--message is required: Alembic uses it in the new file's name.
 @db_cli.command("revision")
 @click.option("-m", "--message", required=True, help="Short description of the change.")
 @click.option("--autogenerate", is_flag=True, help="Compare the models with the database.")
@@ -79,4 +87,5 @@ def history() -> None:
 
 
 def init_app(app: Flask) -> None:
+    """Add the `flask db` command group to the app."""
     app.cli.add_command(db_cli)

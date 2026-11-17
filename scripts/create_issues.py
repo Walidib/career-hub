@@ -33,6 +33,8 @@ DONE_RE = re.compile(r"^\s+\*Done when:\* (.+)$")
 
 @dataclass
 class Task:
+    """One backlog task, as read from docs/backlog.md."""
+
     key: str
     name: str
     description: str
@@ -41,10 +43,12 @@ class Task:
 
     @property
     def title(self) -> str:
+        """The issue title, for example 'CH-002 Project setup with uv'."""
         return f"{self.key} {self.name}"
 
     @property
     def body(self) -> str:
+        """The issue description: the task text, its 'Done when' line and its epic."""
         return (
             f"{self.description}\n\n"
             f"**Done when:** {self.done_when}\n\n"
@@ -53,6 +57,10 @@ class Task:
 
 
 def parse_backlog(text: str) -> list[Task]:
+    """Read every epic and task from the backlog text.
+
+    Stops with an error if a task sits outside an epic or has no 'Done when' line.
+    """
     tasks: list[Task] = []
     epic = ""
     for line in text.splitlines():
@@ -72,6 +80,7 @@ def parse_backlog(text: str) -> list[Task]:
 
 
 def gh(*args: str) -> str:
+    """Run a GitHub CLI command and return its output, stopping the script if it fails."""
     result = subprocess.run(["gh", *args], capture_output=True, text=True)
     if result.returncode != 0:
         sys.exit(f"gh {' '.join(args)} failed:\n{result.stderr.strip()}")
@@ -79,6 +88,7 @@ def gh(*args: str) -> str:
 
 
 def existing_milestones() -> set[str]:
+    """Titles of all milestones already in the repository."""
     output = gh(
         "api",
         "--paginate",
@@ -90,11 +100,13 @@ def existing_milestones() -> set[str]:
 
 
 def existing_issue_titles() -> set[str]:
+    """Titles of all issues already in the repository, open or closed."""
     output = gh("issue", "list", "--state", "all", "--limit", "1000", "--json", "title")
     return {issue["title"] for issue in json.loads(output)}
 
 
 def ensure_project(title: str) -> None:
+    """Create the GitHub project with this title, unless it already exists."""
     output = gh("project", "list", "--owner", "@me", "--format", "json")
     if any(p["title"] == title for p in json.loads(output)["projects"]):
         return
@@ -103,6 +115,7 @@ def ensure_project(title: str) -> None:
 
 
 def main() -> None:
+    """Parse the arguments, then print a preview or create the milestones and issues."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--project", help="GitHub project title to add issues to (created if missing)"

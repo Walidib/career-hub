@@ -1,3 +1,5 @@
+"""The owner account: creating it, changing its password, and the flask commands."""
+
 import pytest
 from flask.testing import FlaskCliRunner
 from sqlalchemy import select
@@ -23,6 +25,7 @@ NEW_PASSWORD = "a different long passphrase"
 
 
 def test_create_owner_stores_only_a_hash(db_session: Session) -> None:
+    """The database stores an argon2id hash, never the password itself."""
     create_owner(db_session, email="owner@example.com", password=PASSWORD)
 
     user = db_session.scalars(select(User)).one()
@@ -35,6 +38,7 @@ def test_create_owner_stores_only_a_hash(db_session: Session) -> None:
 
 
 def test_only_one_owner_is_allowed(db_session: Session) -> None:
+    """A second owner can't be created, even with a different email."""
     create_owner(db_session, email="owner@example.com", password=PASSWORD)
 
     with pytest.raises(OwnerExistsError):
@@ -42,6 +46,7 @@ def test_only_one_owner_is_allowed(db_session: Session) -> None:
 
 
 def test_create_owner_rejects_a_weak_password(db_session: Session) -> None:
+    """A password that breaks the rules is refused, and no account is created."""
     with pytest.raises(WeakPasswordError):
         create_owner(db_session, email="owner@example.com", password="short")
 
@@ -49,16 +54,19 @@ def test_create_owner_rejects_a_weak_password(db_session: Session) -> None:
 
 
 def test_create_owner_rejects_an_invalid_email(db_session: Session) -> None:
+    """An address that isn't a valid email is refused."""
     with pytest.raises(InvalidEmailError):
         create_owner(db_session, email="not-an-email", password=PASSWORD)
 
 
 @pytest.mark.parametrize("raw", ["Owner@Example.com", "  owner@example.com ", "OWNER@EXAMPLE.COM"])
 def test_emails_are_normalised(raw: str) -> None:
+    """Case and surrounding spaces don't matter: all forms become one address."""
     assert normalise_email(raw) == "owner@example.com"
 
 
 def test_database_rejects_duplicate_emails(db_session: Session) -> None:
+    """The unique constraint blocks duplicates even if the service check is bypassed."""
     db_session.add(User(email="owner@example.com", password_hash="x"))
     db_session.add(User(email="owner@example.com", password_hash="y"))
 
@@ -67,6 +75,7 @@ def test_database_rejects_duplicate_emails(db_session: Session) -> None:
 
 
 def test_set_owner_password_replaces_the_hash(db_session: Session) -> None:
+    """After a change only the new password works, even with the email typed differently."""
     user = create_owner(db_session, email="owner@example.com", password=PASSWORD)
     old_hash = user.password_hash
 
@@ -78,11 +87,13 @@ def test_set_owner_password_replaces_the_hash(db_session: Session) -> None:
 
 
 def test_set_owner_password_for_an_unknown_email(db_session: Session) -> None:
+    """Changing the password of an account that doesn't exist fails clearly."""
     with pytest.raises(OwnerNotFoundError):
         set_owner_password(db_session, email="nobody@example.com", password=NEW_PASSWORD)
 
 
 def test_repr_does_not_include_the_hash(db_session: Session) -> None:
+    """Printing a user (in logs or the debugger) never reveals the hash."""
     user = create_owner(db_session, email="owner@example.com", password=PASSWORD)
 
     assert "argon2" not in repr(user)
@@ -93,10 +104,12 @@ def test_repr_does_not_include_the_hash(db_session: Session) -> None:
 
 
 def _password_input(password: str, repeat: str | None = None) -> str:
+    """What a user types at the password prompts: the password, then the repeat."""
     return f"{password}\n{repeat if repeat is not None else password}\n"
 
 
 def test_create_owner_command(runner: FlaskCliRunner, db_session: Session) -> None:
+    """The command creates the owner and never echoes the password."""
     result = runner.invoke(
         args=["create-owner", "--email", "owner@example.com"],
         input=_password_input(PASSWORD),
@@ -110,6 +123,7 @@ def test_create_owner_command(runner: FlaskCliRunner, db_session: Session) -> No
 
 
 def test_create_owner_command_prompts_for_the_email(runner: FlaskCliRunner) -> None:
+    """Without --email, the command asks for it."""
     result = runner.invoke(
         args=["create-owner"],
         input="owner@example.com\n" + _password_input(PASSWORD),
@@ -121,6 +135,7 @@ def test_create_owner_command_prompts_for_the_email(runner: FlaskCliRunner) -> N
 def test_create_owner_command_asks_again_when_passwords_differ(
     runner: FlaskCliRunner,
 ) -> None:
+    """A typo in the repeated password makes the command ask again."""
     result = runner.invoke(
         args=["create-owner", "--email", "owner@example.com"],
         input=_password_input(PASSWORD, "typo") + _password_input(PASSWORD),
@@ -131,6 +146,7 @@ def test_create_owner_command_asks_again_when_passwords_differ(
 
 
 def test_create_owner_command_reports_errors(runner: FlaskCliRunner) -> None:
+    """A weak password ends the command with exit code 1 and the reason."""
     result = runner.invoke(
         args=["create-owner", "--email", "owner@example.com"],
         input=_password_input("short"),
@@ -141,6 +157,7 @@ def test_create_owner_command_reports_errors(runner: FlaskCliRunner) -> None:
 
 
 def test_create_owner_command_refuses_a_second_owner(runner: FlaskCliRunner) -> None:
+    """Running the command a second time fails with a clear message."""
     runner.invoke(
         args=["create-owner", "--email", "owner@example.com"],
         input=_password_input(PASSWORD),
@@ -155,6 +172,7 @@ def test_create_owner_command_refuses_a_second_owner(runner: FlaskCliRunner) -> 
 
 
 def test_set_owner_password_command(runner: FlaskCliRunner, db_session: Session) -> None:
+    """The command changes the stored password."""
     create_owner(db_session, email="owner@example.com", password=PASSWORD)
 
     result = runner.invoke(
@@ -169,6 +187,7 @@ def test_set_owner_password_command(runner: FlaskCliRunner, db_session: Session)
 
 
 def test_set_owner_password_command_for_unknown_email(runner: FlaskCliRunner) -> None:
+    """An unknown email ends the command with exit code 1."""
     result = runner.invoke(
         args=["set-owner-password", "--email", "nobody@example.com"],
         input=_password_input(NEW_PASSWORD),

@@ -26,8 +26,11 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
+# A frozen dataclass: a read-only pair of the engine and its session factory.
 @dataclass(frozen=True, slots=True)
 class Database:
+    """The engine (connection pool) and the factory that creates sessions from it."""
+
     engine: Engine
     session_factory: sessionmaker[Session]
 
@@ -42,11 +45,13 @@ def create_database(database_url: str) -> Database:
 
 
 def init_app(app: Flask, database: Database) -> None:
+    """Store the database on the app and close each request's session when it ends."""
     app.extensions[DATABASE_KEY] = database
     app.teardown_appcontext(_close_session)
 
 
 def get_database() -> Database:
+    """The Database (engine and session factory) of the running app."""
     database: Database = current_app.extensions[DATABASE_KEY]
     return database
 
@@ -67,6 +72,7 @@ def rollback_current_session() -> None:
 
 
 def _close_session(_exc: BaseException | None) -> None:
+    """Close the request's session, if one was opened. Runs at the end of every request."""
     session: Session | None = g.pop("db_session", None)
     if session is not None:
         session.close()

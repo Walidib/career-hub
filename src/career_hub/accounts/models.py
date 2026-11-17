@@ -25,4 +25,5 @@ class User(Base):
 
     def __repr__(self) -> str:
         # Never include the password hash in logs or error messages.
+        """A short description for logs and the debugger, without the password hash."""
         return f"<User id={self.id} email={self.email!r}>"

@@ -23,25 +23,39 @@ class ConfigError(Exception):
 
 
 class Environment(StrEnum):
+    """Where the app runs. Picked with the APP_ENV variable."""
+
     DEVELOPMENT = "development"
     TESTING = "testing"
     PRODUCTION = "production"
 
 
+# @dataclass writes __init__, __repr__ and __eq__ from the fields below.
+# frozen=True: settings can't be changed after start-up.
+# slots=True: smaller objects, and typos in attribute names raise errors.
+# kw_only=True: fields must be passed by name, Settings(environment=...).
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Settings:
+    """All app settings, typed and validated. Built with Settings.from_env()."""
+
     environment: Environment
     secret_key: str
     database_url: str
 
+    # @property: read as `settings.debug`, without brackets, and always
+    # derived from `environment`, so the two can't disagree.
     @property
     def debug(self) -> bool:
+        """True in development: Flask shows detailed error pages."""
         return self.environment is Environment.DEVELOPMENT
 
     @property
     def testing(self) -> bool:
+        """True in the test environment."""
         return self.environment is Environment.TESTING
 
+    # @classmethod: called on the class, Settings.from_env(), as an
+    # alternative constructor. `cls` is the Settings class itself.
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         """Build settings from environment variables.
@@ -77,6 +91,7 @@ def get_settings() -> Settings:
 
 
 def _environment(env: Mapping[str, str]) -> Environment:
+    """Read APP_ENV, defaulting to development, and reject unknown values."""
     raw = env.get("APP_ENV", Environment.DEVELOPMENT)
     try:
         return Environment(raw)
@@ -87,6 +102,10 @@ def _environment(env: Mapping[str, str]) -> Environment:
 
 
 def _secret_key(env: Mapping[str, str], environment: Environment) -> str:
+    """Read SECRET_KEY: required and at least 32 characters in production.
+
+    In development and testing an empty key is replaced by a random one.
+    """
     secret_key = env.get("SECRET_KEY", "")
     if environment is Environment.PRODUCTION:
         if len(secret_key) < MIN_PRODUCTION_SECRET_LENGTH:
