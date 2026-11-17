@@ -1,2 +1,117 @@
 # career-hub
-Personal career hub built with Flask and type hints: recruiters book calls via a public scheduler (PostgreSQL exclusion constraints prevent double bookings), plus a private job application tracker and DVA-C03 spaced-repetition flashcards. SQLAlchemy 2.0, PostgreSQL, Docker, pytest, mypy strict, GitHub Actions CI.
+
+Personal career hub built with Flask and type hints: recruiters book calls via a public scheduler (PostgreSQL exclusion constraints prevent double bookings), plus a private job application tracker and DVA-C03 spaced-repetition flashcards.
+
+> **Status: work in progress.** Development started in November 2026. The [roadmap](#roadmap) shows what is done and what is next.
+
+## What it does
+
+The app has one owner (me) and two kinds of visitor.
+
+**Public pages, no sign-in needed**
+
+- **CV and portfolio:** my experience, skills and projects.
+- **Book a call:** recruiters pick a time inside my published availability, enter their name and email, and get a confirmation email with a private link to reschedule or cancel.
+
+**Private pages, owner sign-in only**
+
+- **Availability and bookings:** publish availability windows and see upcoming calls.
+- **Job application tracker:** a board of applications (applied → interview → offer → closed) with notes, follow-up reminders, a stats page and CSV export.
+- **DVA-C03 flashcards:** AWS Certified Developer exam questions scheduled with the SM-2 spaced-repetition algorithm, so each day shows only the cards that are due.
+
+## Design decisions
+
+### Double bookings are blocked by the database
+
+I publish availability *windows* (for example, Tuesday 10:00–16:00), and recruiters choose a start time and length inside them. Two recruiters can submit overlapping times at the same moment, so a check in Python alone is not enough. Each booking stores its time as a `tstzrange`, and a PostgreSQL exclusion constraint rejects any confirmed booking that overlaps another:
+
+```sql
+ALTER TABLE booking
+  ADD CONSTRAINT booking_no_overlap
+  EXCLUDE USING gist (during WITH &&)
+  WHERE (status = 'confirmed');
+```
+
+The booking runs inside a transaction context manager. If the constraint fires, the transaction rolls back and the recruiter sees "that time was just taken" instead of an error page.
+
+### Recruiters do not create accounts
+
+Nobody signs up to book a 20-minute call. A booking needs only a name and email, and the confirmation email carries a signed, single-purpose link for rescheduling or cancelling. Only the owner has a login.
+
+### Time zones
+
+All times are stored in UTC. Each page shows times in the visitor's time zone, and confirmation emails include both the recruiter's local time and mine.
+
+### Python idioms where they earn their place
+
+- **Decorator:** `@owner_required` protects the private pages.
+- **Context manager:** a unit of work wraps each database transaction and turns constraint errors into domain errors.
+- **Generator:** the CSV export streams rows instead of building the whole file in memory.
+- **Pure, typed functions:** the SM-2 scheduler has no database or Flask dependencies, so it is tested with property-based tests (Hypothesis).
+
+### Personal data
+
+Recruiter contact details are deleted a set time after the call. The repository contains only made-up seed data; real CV content, tracker entries and bookings never go into Git.
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Language | Python 3.12, type hints throughout, `mypy --strict` |
+| Web | Flask (app factory, blueprints), Jinja2 templates, WTForms, HTMX |
+| Data | PostgreSQL, SQLAlchemy 2.0 typed models (`Mapped[...]`), Alembic migrations |
+| Auth and security | Flask-Login, CSRF protection, Flask-Limiter on public forms |
+| Email | Mailpit in development |
+| Tooling | uv, ruff, pre-commit |
+| Testing | pytest against a real PostgreSQL database, Hypothesis, coverage |
+| Delivery | Docker, Docker Compose, GitHub Actions |
+
+## Getting started
+
+> These steps apply once the app skeleton is in place (see the roadmap).
+
+You need Docker and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/<your-username>/career-hub.git
+cd career-hub
+cp .env.example .env
+docker compose up --build
+```
+
+- App: <http://localhost:5000>
+- Mailpit (to read confirmation emails sent in development): <http://localhost:8025>
+
+To run the app outside Docker against the Compose database:
+
+```bash
+uv sync
+uv run flask --app career_hub db upgrade
+uv run flask --app career_hub run --debug
+```
+
+## Tests and code quality
+
+```bash
+uv run pytest --cov
+uv run mypy
+uv run ruff check .
+uv run ruff format --check .
+```
+
+On every push and pull request, GitHub Actions runs ruff, mypy in strict mode and the pytest suite against a PostgreSQL service container.
+
+## Roadmap
+
+- [ ] App skeleton: app factory, blueprints, owner sign-in, Docker Compose with PostgreSQL, CI
+- [ ] CV and portfolio pages
+- [ ] Booking: availability windows, exclusion constraint, time zones, confirmation emails, reschedule and cancel links
+- [ ] Job application tracker: board, notes, reminders, stats, CSV export
+- [ ] DVA-C03 flashcards with SM-2 scheduling
+- [ ] Deployment to a public host
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+CV and portfolio content (text and images in `content/`) is © Walid Ibrahim, all rights reserved, and is not covered by the MIT License.
