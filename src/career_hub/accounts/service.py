@@ -1,11 +1,19 @@
 """Creating the owner account and changing its password."""
 
+from datetime import UTC, datetime
+
 from email_validator import EmailNotValidError, validate_email
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from career_hub.accounts.models import User
-from career_hub.accounts.passwords import hash_password, validate_password
+from career_hub.accounts.passwords import (
+    dummy_hash,
+    hash_password,
+    needs_rehash,
+    validate_password,
+    verify_password,
+)
 
 
 class AccountError(Exception):
@@ -68,5 +76,32 @@ def set_owner_password(session: Session, *, email: str, password: str) -> User:
     validate_password(password, email=email)
 
     user.password_hash = hash_password(password)
+    session.commit()
+    return user
+
+
+def authenticate(session: Session, *, email: str, password: str) -> User | None:
+    """Return the user if the email and password match an account, otherwise None.
+
+    Callers show one message for every failure, so visitors can't tell a wrong
+    email from a wrong password. On success it records the sign-in time, and
+    upgrades the stored hash if it was made with older, weaker settings.
+    """
+    try:
+        email = normalise_email(email)
+    except InvalidEmailError:
+        user = None
+    else:
+        user = session.scalar(select(User).where(User.email == email))
+
+    if user is None:
+        verify_password(dummy_hash(), password)  # same work as a real check
+        return None
+    if not verify_password(user.password_hash, password):
+        return None
+
+    if needs_rehash(user.password_hash):
+        user.password_hash = hash_password(password)
+    user.last_login_at = datetime.now(UTC)
     session.commit()
     return user

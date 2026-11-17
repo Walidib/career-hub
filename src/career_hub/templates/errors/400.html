@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Request not accepted{% endblock %}
+
+{% block content %}
+  <section class="error-page">
+    <p class="status">400</p>
+    <h1>Request not accepted</h1>
+    <p>The request was incomplete or the form had expired. Please go back and try again.</p>
+    <p><a href="{{ url_for('pages.home') }}">Go to the home page</a></p>
+  </section>
+{% endblock %}

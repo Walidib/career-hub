@@ -8,6 +8,7 @@ other's data, even when the code under test calls `session.commit()`.
 """
 
 import os
+import re
 from collections.abc import Iterator
 
 import pytest
@@ -19,8 +20,11 @@ from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
+from werkzeug.test import TestResponse
 
 from career_hub import create_app
+from career_hub.accounts.models import User
+from career_hub.accounts.service import create_owner
 from career_hub.cli import alembic_config
 from career_hub.config import Environment, Settings
 from career_hub.db import Database
@@ -163,3 +167,40 @@ def client(app: Flask) -> FlaskClient:
 def runner(app: Flask) -> FlaskCliRunner:
     """Runs `flask` commands against the app and captures their output."""
     return app.test_cli_runner()
+
+
+OWNER_EMAIL = "owner@example.com"
+OWNER_PASSWORD = "correct horse battery staple"
+
+
+@pytest.fixture
+def owner(db_session: Session) -> User:
+    """The owner account, created in the test's rolled-back transaction."""
+    return create_owner(db_session, email=OWNER_EMAIL, password=OWNER_PASSWORD)
+
+
+def csrf_token(client: FlaskClient, path: str) -> str:
+    """Load a page and return the CSRF token from its form, as a browser would."""
+    html = client.get(path).get_data(as_text=True)
+    match = re.search(r'name="csrf_token" type="hidden" value="([^"]+)"', html)
+    assert match, f"No CSRF token found on {path}"
+    return match.group(1)
+
+
+def sign_in(
+    client: FlaskClient,
+    email: str = OWNER_EMAIL,
+    password: str = OWNER_PASSWORD,
+    next_path: str | None = None,
+) -> TestResponse:
+    """Submit the sign-in form with a valid CSRF token, without following the redirect."""
+    url = "/sign-in" if next_path is None else f"/sign-in?next={next_path}"
+    data = {"email": email, "password": password, "csrf_token": csrf_token(client, url)}
+    return client.post(url, data=data)
+
+
+@pytest.fixture
+def owner_client(client: FlaskClient, owner: User) -> FlaskClient:
+    """A test client that is already signed in as the owner."""
+    assert sign_in(client).status_code == 302
+    return client

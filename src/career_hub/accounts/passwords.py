@@ -1,5 +1,8 @@
 """Password hashing with argon2id, and the password rules for the owner account."""
 
+import secrets
+from functools import cache
+
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
@@ -47,6 +50,17 @@ def verify_password(password_hash: str, password: str) -> bool:
         return _hasher.verify(password_hash, password)
     except VerificationError, InvalidHashError:
         return False
+
+
+@cache
+def dummy_hash() -> str:
+    """A hash of a random value, made once.
+
+    Sign-in verifies against it when the email is unknown, so a wrong email
+    takes as long as a wrong password and response times don't reveal which
+    addresses have accounts.
+    """
+    return hash_password(secrets.token_hex(16))
 
 
 def needs_rehash(password_hash: str) -> bool:

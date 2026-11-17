@@ -2,7 +2,7 @@
 
 from flask import Flask
 
-from career_hub import accounts, cli, db, errors, health, pages
+from career_hub import accounts, cli, db, errors, health, owner, pages
 from career_hub.config import SETTINGS_KEY, Settings
 
 
@@ -25,5 +25,6 @@ def create_app(settings: Settings | None = None, database: db.Database | None = 
     errors.init_app(app)
     app.register_blueprint(health.bp)
     app.register_blueprint(pages.bp)
+    app.register_blueprint(owner.bp)
 
     return app

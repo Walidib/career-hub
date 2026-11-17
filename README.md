@@ -36,6 +36,15 @@ ALTER TABLE booking
 
 The booking runs inside a transaction context manager. If the constraint fires, the transaction rolls back and the recruiter sees "that time was just taken" instead of an error page.
 
+### Sign-in is small, typed code instead of Flask-Login
+
+Flask-Login and Flask-WTF ship no type hints, so `mypy --strict` couldn't check code that uses them. Sign-in is instead about 60 lines in `accounts/auth.py`, using Flask's signed session cookie, and forms use WTForms (which has type stubs) with its session-based CSRF tokens.
+
+- Signing in clears the old session first, so a planted session can't be reused (session fixation).
+- The session stores a fingerprint of the password hash: changing the password signs out every other session.
+- A wrong email takes as long to reject as a wrong password, and both show the same message, so the form doesn't reveal which addresses have accounts.
+- Signing out is a POST with a CSRF token, and `next` redirects only accept paths on this site.
+
 ### Recruiters do not create accounts
 
 Nobody signs up to book a 20-minute call. A booking needs only a name and email, and the confirmation email carries a signed, single-purpose link for rescheduling or cancelling. Only the owner has a login.
@@ -62,7 +71,7 @@ Recruiter contact details are deleted a set time after the call. The repository 
 | Language | Python 3.14, type hints throughout, `mypy --strict` |
 | Web | Flask (app factory, blueprints), Jinja2 templates, WTForms, HTMX |
 | Data | PostgreSQL, SQLAlchemy 2.0 typed models (`Mapped[...]`), Alembic migrations |
-| Auth and security | Flask-Login, CSRF protection, Flask-Limiter on public forms |
+| Auth and security | Session-based sign-in (typed, no Flask-Login), WTForms CSRF tokens, argon2id, Flask-Limiter on public forms |
 | Email | Mailpit in development |
 | Tooling | uv, ruff, pre-commit |
 | Testing | pytest against a real PostgreSQL database, Hypothesis, coverage |
@@ -113,6 +122,8 @@ uv run flask set-owner-password
 
 Passwords must be 12 to 256 characters and different from the email address.
 
+Sign in at <http://localhost:8000/sign-in>. The private pages live under `/owner/`.
+
 ### Database migrations
 
 Migrations use Alembic and live in `src/career_hub/migrations/`, so they ship inside the production image. The `flask db` commands wrap Alembic with the app's own settings:
@@ -156,7 +167,9 @@ The health check at `/healthz` returns `{"status": "ok"}`.
 ```text
 src/career_hub/
 ├── app.py            # create_app(): wires settings, database, blueprints and error pages
-├── accounts/         # owner account: User model, argon2 passwords, flask create-owner
+├── accounts/         # owner account: User model, passwords, sign-in, @owner_required
+├── owner.py          # private pages under /owner/
+├── forms.py          # SecureForm: WTForms with CSRF tokens
 ├── config.py         # typed Settings from environment variables
 ├── db.py             # SQLAlchemy Base, engine and one session per request
 ├── cli.py            # flask db ... commands (Alembic)

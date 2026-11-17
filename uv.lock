@@ -159,6 +159,7 @@ dependencies = [
     { name = "gunicorn" },
     { name = "psycopg", extra = ["binary"] },
     { name = "sqlalchemy" },
+    { name = "wtforms" },
 ]
 
 [package.dev-dependencies]
@@ -169,6 +170,7 @@ dev = [
     { name = "pytest-cov" },
     { name = "python-dotenv" },
     { name = "ruff" },
+    { name = "types-wtforms" },
 ]
 
 [package.metadata]
@@ -180,6 +182,7 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
     { name = "sqlalchemy", specifier = ">=2.1.9" },
+    { name = "wtforms", specifier = ">=3.3.2" },
 ]
 
 [package.metadata.requires-dev]
@@ -190,6 +193,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=7.1" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "ruff", specifier = ">=0.17" },
+    { name = "types-wtforms", specifier = ">=3.3.0.20261104" },
 ]
 
 [[package]]
@@ -960,6 +964,18 @@ wheels = [
 ]
 
 [[package]]
+name = "types-wtforms"
+version = "3.3.0.20261104"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "markupsafe" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0d/aa/e98cb418d7c9de5ff940a8e3a63992e00ae15432f2746cf085761d284d87/types_wtforms-3.3.0.20261104.tar.gz", hash = "sha256:8f0465275e0656a5787863daa9ca3a075a219404b43ef6b5de155323759a2d0b", size = 20244, upload-time = "2026-11-04T08:14:31.294Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/89/9f/beb0da54cb03e13056239683b57428d58aaca5854915497e29f8ba891320/types_wtforms-3.3.0.20261104-py3-none-any.whl", hash = "sha256:9bddb70c42e48fc6eab5544c0d51d3c89e604dbd0d27842e1ca7f5c7fc80066e", size = 28021, upload-time = "2026-11-04T08:14:30.14Z" },
+]
+
+[[package]]
 name = "typing-extensions"
 version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1003,4 +1019,16 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a4/34/4dd12fc8bb7d61c91467ec3efe415ffa7d5456f799954b40c5bbaeae470e/werkzeug-3.1.9.tar.gz", hash = "sha256:55ca7c70a75689be937aa27f8ff4b018f06ff4838fc73045560bf0f5a1291060", size = 940188, upload-time = "2026-09-27T18:33:41.637Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a1/38/df03f564f43cec2684823f3cccae1a652ee7face1cbaa76fb223096e64d7/werkzeug-3.1.9-py3-none-any.whl", hash = "sha256:6392e50c78460ba618e5b21f08a71f59c99ce99cdc6cf6e3dd7e6ccca8754fab", size = 228700, upload-time = "2026-09-27T18:33:39.685Z" },
+]
+
+[[package]]
+name = "wtforms"
+version = "3.3.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "markupsafe" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/52/3f/742cb21320840bcd80bf9de3d0486126f364664fff12b805086371b1fd1a/wtforms-3.3.2.tar.gz", hash = "sha256:49bb51d10b7832d497e758736da4d56f7d129a015db24756f36f28992f175404", size = 174259, upload-time = "2026-11-01T21:06:22.82Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0f/8f/3c9a0d834a308f71316c3518d8059578e185115d763d0fb0e2027184626a/wtforms-3.3.2-py3-none-any.whl", hash = "sha256:2fac992f39102d6268b06e05cdbdf37a7e9b9a4e103916d2dff1d09a080b531d", size = 172021, upload-time = "2026-11-01T21:06:21.136Z" },
 ]

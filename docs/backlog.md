@@ -27,7 +27,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
 
 - [x] **CH-010 Owner account.** User model, password hashing with argon2, a `flask create-owner` CLI command.
   *Done when:* the command creates the owner and stores only a hash.
-- [ ] **CH-011 Sign-in and `@owner_required`.** Flask-Login, WTForms with CSRF protection, sign-in and sign-out pages, a decorator for private pages.
+- [x] **CH-011 Sign-in and `@owner_required`.** Typed session sign-in (instead of Flask-Login), WTForms with CSRF protection, sign-in and sign-out pages, a decorator for private pages.
   *Done when:* tests show a private page redirects visitors and loads for the owner.
 - [ ] **CH-012 Security baseline.** Secure session cookies, security headers including a Content Security Policy, rate limiting on sign-in, session expiry.
   *Done when:* tests check the headers and the sign-in rate limit.
