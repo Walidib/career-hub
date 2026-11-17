@@ -68,8 +68,6 @@ Recruiter contact details are deleted a set time after the call. The repository 
 
 ## Getting started
 
-> These steps apply once the app skeleton is in place (see the roadmap).
-
 You need Docker and [uv](https://docs.astral.sh/uv/).
 
 ```bash
@@ -79,15 +77,29 @@ cp .env.example .env
 docker compose up --build
 ```
 
-- App: <http://localhost:5000>
-- Mailpit (to read confirmation emails sent in development): <http://localhost:8025>
+| Service | Address | Notes |
+| --- | --- | --- |
+| App | <http://localhost:8000> | Reloads when files in `src/` change |
+| Mailpit | <http://localhost:8025> | Inbox for emails sent in development |
+| PostgreSQL | `localhost:5433` | Published on 5433 so it doesn't clash with a PostgreSQL installed on the Mac |
 
-To run the app outside Docker against the Compose database:
+To run the app outside Docker (the Compose database stays available on port 5433):
 
 ```bash
 uv sync
-uv run flask --app career_hub db upgrade
 uv run flask --app career_hub run --debug
+```
+
+### Docker images
+
+The `Dockerfile` has three stages:
+
+- `builder` installs the locked dependencies and the app into a virtual environment.
+- `dev` adds the dev tools and runs Flask with auto-reload. Docker Compose uses this stage.
+- `runtime` is the production image: the virtual environment only, a non-root user, gunicorn and a health check.
+
+```bash
+docker build --target runtime -t career-hub .
 ```
 
 ## Configuration

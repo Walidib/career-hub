@@ -9,6 +9,7 @@ authors = [{ name = "Walid Ibrahim" }]
 requires-python = ">=3.14"
 dependencies = [
     "flask>=3.1.3",
+    "gunicorn>=27.0.1",
 ]
 
 [dependency-groups]

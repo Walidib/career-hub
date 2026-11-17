@@ -12,7 +12,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
   *Done when:* `pre-commit run --all-files` passes.
 - [x] **CH-004 App factory and config.** `create_app()`, typed settings loaded from environment variables, separate development, test and production config, a `/healthz` endpoint.
   *Done when:* a test calls `/healthz` and gets 200.
-- [ ] **CH-005 Docker.** Multi-stage `Dockerfile` running as a non-root user; `docker-compose.yml` with the app, PostgreSQL and Mailpit; `.env.example`.
+- [x] **CH-005 Docker.** Multi-stage `Dockerfile` running as a non-root user; `docker-compose.yml` with the app, PostgreSQL and Mailpit; `.env.example`.
   *Done when:* `docker compose up` serves `/healthz`.
 - [ ] **CH-006 Database setup.** SQLAlchemy 2.0 engine and session handling, Alembic migrations, a first empty migration.
   *Done when:* `flask db upgrade` runs against the Compose database.

@@ -1,0 +1,62 @@
+# Local development: the app with auto-reload, PostgreSQL and Mailpit.
+# Values come from .env (copy .env.example); the defaults below are for local use only.
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-career_hub}:${POSTGRES_PASSWORD:-career_hub}@db:5432/${POSTGRES_DB:-career_hub}
+      MAIL_SERVER: mailpit
+      MAIL_PORT: 1025
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      # Edits to the code on your Mac reload the app inside the container.
+      - ./src:/app/src:ro
+      - ./tests:/app/tests:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-career_hub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-career_hub}
+      POSTGRES_DB: ${POSTGRES_DB:-career_hub}
+    ports:
+      # Published so tests and tools on your Mac can reach the database.
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"  # web inbox
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"  # SMTP
+
+volumes:
+  pgdata:

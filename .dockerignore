@@ -1,0 +1,21 @@
+# Keep the build context small and free of local or secret files.
+.git
+.github
+.venv
+.env
+.env.*
+!.env.example
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+docs
+scripts
+Dockerfile
+docker-compose.yml
+.pre-commit-config.yaml
+.DS_Store
+.idea
+.vscode
