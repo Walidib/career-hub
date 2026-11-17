@@ -73,7 +73,7 @@ Recruiter contact details are deleted a set time after the call. The repository 
 You need Docker and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/<your-username>/career-hub.git
+git clone https://github.com/Walidib/career-hub.git
 cd career-hub
 cp .env.example .env
 docker compose up --build
