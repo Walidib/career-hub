@@ -57,7 +57,7 @@ Recruiter contact details are deleted a set time after the call. The repository 
 
 | Area | Tools |
 | --- | --- |
-| Language | Python 3.12, type hints throughout, `mypy --strict` |
+| Language | Python 3.14, type hints throughout, `mypy --strict` |
 | Web | Flask (app factory, blueprints), Jinja2 templates, WTForms, HTMX |
 | Data | PostgreSQL, SQLAlchemy 2.0 typed models (`Mapped[...]`), Alembic migrations |
 | Auth and security | Flask-Login, CSRF protection, Flask-Limiter on public forms |

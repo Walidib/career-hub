@@ -1,0 +1,36 @@
+[project]
+name = "career-hub"
+version = "0.1.0"
+description = "Personal career hub: recruiter booking, job application tracker and DVA-C03 flashcards, built with Flask and type hints."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Walid Ibrahim" }]
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4",
+    "pre-commit>=4.7",
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "ruff>=0.17",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+xfail_strict = true
+
+[tool.coverage.run]
+source = ["career_hub"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
