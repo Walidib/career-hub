@@ -20,7 +20,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
   *Done when:* a test writes to the database and the next test sees a clean one.
 - [ ] **CH-008 Continuous integration.** GitHub Actions running ruff, mypy and pytest with a PostgreSQL service container, plus a coverage report.
   *Done when:* the workflow passes on a pull request.
-- [ ] **CH-009 Base layout.** Base Jinja template, navigation, a small CSS setup, flash messages, 404 and 500 pages.
+- [x] **CH-009 Base layout.** Base Jinja template, navigation, a small CSS setup, flash messages, 404 and 500 pages.
   *Done when:* an unknown URL shows the custom 404 page.
 
 ## Epic 1: Owner sign-in and security

@@ -59,6 +59,13 @@ def get_session() -> Session:
     return session
 
 
+def rollback_current_session() -> None:
+    """Roll back the request's session, if the request opened one."""
+    session: Session | None = g.get("db_session")
+    if session is not None:
+        session.rollback()
+
+
 def _close_session(_exc: BaseException | None) -> None:
     session: Session | None = g.pop("db_session", None)
     if session is not None:

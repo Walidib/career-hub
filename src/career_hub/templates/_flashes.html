@@ -1,0 +1,12 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes">
+      {% for category, message in messages %}
+        {% set kind = category if category in ("success", "error", "info") else "info" %}
+        <div class="flash flash-{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

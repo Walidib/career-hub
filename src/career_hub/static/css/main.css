@@ -1,0 +1,191 @@
+/* Small hand-written stylesheet: design tokens, layout, navigation, flashes. */
+
+:root {
+  --bg: #fbfaf8;
+  --surface: #ffffff;
+  --text: #1f2328;
+  --muted: #5b6370;
+  --border: #e3e1dc;
+  --accent: #1f5fbf;
+  --accent-contrast: #ffffff;
+  --success-bg: #e8f5ec;
+  --success-text: #1d5c34;
+  --error-bg: #fbeaea;
+  --error-text: #8a1c1c;
+  --info-bg: #e9f0fb;
+  --info-text: #1d4380;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 8px;
+  --space: 1rem;
+  --max-width: 52rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a;
+    --surface: #1d2024;
+    --text: #e8e6e3;
+    --muted: #a3a9b2;
+    --border: #30343a;
+    --accent: #7fb0ff;
+    --accent-contrast: #0d1b33;
+    --success-bg: #173322;
+    --success-text: #a6e3b8;
+    --error-bg: #3a1a1a;
+    --error-text: #f4b4b4;
+    --info-bg: #182a45;
+    --info-text: #b5ceff;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--space);
+}
+
+main {
+  flex: 1;
+  padding-top: calc(var(--space) * 2);
+  padding-bottom: calc(var(--space) * 3);
+}
+
+/* Skip link: hidden until focused with the keyboard. */
+.skip-link {
+  position: absolute;
+  left: var(--space);
+  top: -3rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-radius: var(--radius);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: var(--space);
+}
+
+/* Header and navigation */
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem var(--space);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.brand {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-list a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.nav-list a:hover,
+.nav-list a[aria-current="page"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Flash messages */
+.flashes {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: calc(var(--space) * 1.5);
+}
+
+.flash {
+  padding: 0.75rem var(--space);
+  border-radius: var(--radius);
+}
+
+.flash-success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.flash-error {
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.flash-info {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+/* Home page and error pages */
+.lead {
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.error-page .status {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}

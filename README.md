@@ -133,6 +133,22 @@ Settings are read from environment variables into a typed `Settings` object (`sr
 
 The health check at `/healthz` returns `{"status": "ok"}`.
 
+## Project layout
+
+```text
+src/career_hub/
+├── app.py            # create_app(): wires settings, database, blueprints and error pages
+├── config.py         # typed Settings from environment variables
+├── db.py             # SQLAlchemy Base, engine and one session per request
+├── cli.py            # flask db ... commands (Alembic)
+├── pages.py          # public pages and shared template values (navigation)
+├── errors.py         # custom 404 and 500 pages
+├── health.py         # /healthz
+├── migrations/       # Alembic migrations, shipped in the production image
+├── templates/        # Jinja templates: base layout, flash messages, pages, errors
+└── static/css/       # main.css, with light and dark themes
+```
+
 ## Tests and code quality
 
 Tests run against a real PostgreSQL database, not SQLite, so they exercise the same constraints and SQL as production. Start the Compose database first:
