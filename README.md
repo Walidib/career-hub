@@ -76,8 +76,10 @@ You need Docker and [uv](https://docs.astral.sh/uv/).
 git clone https://github.com/Walidib/career-hub.git
 cd career-hub
 cp .env.example .env
-docker compose up --build
+docker compose up --watch
 ```
+
+`--watch` rebuilds the app image and restarts it whenever `uv.lock`, `pyproject.toml` or the `Dockerfile` changes, so new dependencies are installed without restarting the stack by hand. Code changes in `src/` reload the app without a rebuild. Plain `docker compose up` works too, and rebuilds the image each time it starts.
 
 | Service | Address | Notes |
 | --- | --- | --- |

@@ -22,6 +22,17 @@ services:
       # Edits to the code on your Mac reload the app inside the container.
       - ./src:/app/src:ro
       - ./tests:/app/tests:ro
+    # With `docker compose up --watch`, a change to the dependencies or the
+    # Dockerfile rebuilds the image and restarts the app automatically.
+    # Code changes don't need this: the mounted src/ already reloads.
+    develop:
+      watch:
+        - action: rebuild
+          path: ./uv.lock
+        - action: rebuild
+          path: ./pyproject.toml
+        - action: rebuild
+          path: ./Dockerfile
     depends_on:
       db:
         condition: service_healthy
