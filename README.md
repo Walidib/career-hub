@@ -95,6 +95,22 @@ uv run flask run --debug
 
 `.flaskenv` tells the `flask` command which app to load, and your `.env` is read automatically.
 
+### Owner account
+
+The private pages are for the site owner only, and there is exactly one account. Create it once; the password is typed at a hidden prompt and stored only as an argon2id hash:
+
+```bash
+uv run flask create-owner
+```
+
+To change the password later:
+
+```bash
+uv run flask set-owner-password
+```
+
+Passwords must be 12 to 256 characters and different from the email address.
+
 ### Database migrations
 
 Migrations use Alembic and live in `src/career_hub/migrations/`, so they ship inside the production image. The `flask db` commands wrap Alembic with the app's own settings:
@@ -138,6 +154,7 @@ The health check at `/healthz` returns `{"status": "ok"}`.
 ```text
 src/career_hub/
 ├── app.py            # create_app(): wires settings, database, blueprints and error pages
+├── accounts/         # owner account: User model, argon2 passwords, flask create-owner
 ├── config.py         # typed Settings from environment variables
 ├── db.py             # SQLAlchemy Base, engine and one session per request
 ├── cli.py            # flask db ... commands (Alembic)
