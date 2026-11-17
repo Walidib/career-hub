@@ -3,7 +3,7 @@
 from flask import Flask
 
 # Importing modules (not names) lets us call accounts.init_app(app) and so on.
-from career_hub import accounts, cli, db, errors, health, owner, pages
+from career_hub import accounts, cli, db, errors, health, owner, pages, security
 from career_hub.config import SETTINGS_KEY, Settings
 
 
@@ -27,6 +27,7 @@ def create_app(settings: Settings | None = None, database: db.Database | None = 
     cli.init_app(app)
     accounts.init_app(app)
     errors.init_app(app)
+    security.init_app(app)
     # register_blueprint adds a blueprint's routes to the app.
     app.register_blueprint(health.bp)
     app.register_blueprint(pages.bp)

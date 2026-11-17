@@ -8,6 +8,7 @@ fingerprint, which signs out every existing session.
 
 import functools  # helpers for working with functions, such as wraps()
 import hashlib  # standard library hash functions (SHA-256 here)
+import time  # time.time(): seconds since 1 January 1970, as a float
 
 # Callable is the type of "something you can call", such as a function.
 from collections.abc import Callable
@@ -21,11 +22,13 @@ from flask import flash, g, redirect, request, session, url_for
 from flask.typing import ResponseReturnValue
 
 from career_hub.accounts.models import User
+from career_hub.config import SESSION_MAX_AGE
 from career_hub.db import get_session
 
 # The keys this module uses inside the session dictionary.
 USER_ID_KEY = "user_id"
 FINGERPRINT_KEY = "user_fingerprint"
+SIGNED_IN_AT_KEY = "signed_in_at"
 
 
 def _fingerprint(user: User) -> str:
@@ -45,6 +48,11 @@ def log_in(user: User) -> None:
     # The session works like a dictionary: session[key] = value stores a value.
     session[USER_ID_KEY] = user.id
     session[FINGERPRINT_KEY] = _fingerprint(user)
+    # Stored as whole seconds; int() drops the fraction.
+    session[SIGNED_IN_AT_KEY] = int(time.time())
+    # permanent=True gives the cookie an expiry date (PERMANENT_SESSION_LIFETIME,
+    # pushed back on each request) instead of lasting until the browser closes.
+    session.permanent = True
     # g lives for one request only; caching the user there saves a query.
     g.current_user = user
 
@@ -72,6 +80,9 @@ def _load_user() -> User | None:
     # isinstance(x, int) checks the type at runtime: ignore anything unexpected.
     if not isinstance(user_id, int):
         return None
+    if _session_too_old():
+        session.clear()
+        return None
     # Session.get(Model, id) loads one row by its primary key (or returns None).
     user = get_session().get(User, user_id)
     if user is None or session.get(FINGERPRINT_KEY) != _fingerprint(user):
@@ -79,6 +90,15 @@ def _load_user() -> User | None:
         session.clear()
         return None
     return user
+
+
+def _session_too_old() -> bool:
+    """True when the session started more than SESSION_MAX_AGE ago, or has no start time."""
+    signed_in_at = session.get(SIGNED_IN_AT_KEY)
+    if not isinstance(signed_in_at, int):
+        return True
+    # .total_seconds() turns the timedelta into a number we can compare with.
+    return time.time() - signed_in_at > SESSION_MAX_AGE.total_seconds()
 
 
 def is_safe_redirect(target: str | None) -> bool:

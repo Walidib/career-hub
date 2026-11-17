@@ -45,6 +45,13 @@ Flask-Login and Flask-WTF ship no type hints, so `mypy --strict` couldn't check 
 - A wrong email takes as long to reject as a wrong password, and both show the same message, so the form doesn't reveal which addresses have accounts.
 - Signing out is a POST with a CSRF token, and `next` redirects only accept paths on this site.
 
+### Security baseline
+
+- **Headers on every response** (`security.py`): a strict Content Security Policy (this site only, no inline scripts, no framing), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and HSTS in production.
+- **Session cookie:** HttpOnly and SameSite=Lax everywhere. In production it is also Secure and named `__Host-session`, which browsers only accept over HTTPS, for the whole site, without a Domain.
+- **Session expiry:** a session ends after 2 hours without activity, and 12 hours after signing in, whichever comes first.
+- **Sign-in rate limit:** 5 failed attempts per minute and 20 per hour per IP address (Flask-Limiter). Successful sign-ins and simply viewing the form don't count. Once blocked, even the right password is refused until the limit resets.
+
 ### Recruiters do not create accounts
 
 Nobody signs up to book a 20-minute call. A booking needs only a name and email, and the confirmation email carries a signed, single-purpose link for rescheduling or cancelling. Only the owner has a login.
@@ -158,6 +165,7 @@ Settings are read from environment variables into a typed `Settings` object (`sr
 | --- | --- | --- |
 | `APP_ENV` | `development` (default), `testing`, `production` | Picks debug, testing and cookie behaviour |
 | `SECRET_KEY` | At least 32 characters | Required in production. In development and testing a random key is generated at start-up |
+| `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Where rate-limit counters are kept. Memory is per process; production with several workers needs shared storage such as Redis |
 | `DATABASE_URL` | PostgreSQL URL | Required in production. `postgres://` URLs are accepted. Locally it is built from the `POSTGRES_*` values in `.env` and points at the Compose database |
 
 The health check at `/healthz` returns `{"status": "ok"}`.
@@ -170,6 +178,7 @@ src/career_hub/
 ├── accounts/         # owner account: User model, passwords, sign-in, @owner_required
 ├── owner.py          # private pages under /owner/
 ├── forms.py          # SecureForm: WTForms with CSRF tokens
+├── security.py       # security headers and the rate limiter
 ├── config.py         # typed Settings from environment variables
 ├── db.py             # SQLAlchemy Base, engine and one session per request
 ├── cli.py            # flask db ... commands (Alembic)

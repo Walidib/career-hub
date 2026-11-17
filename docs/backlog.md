@@ -29,7 +29,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
   *Done when:* the command creates the owner and stores only a hash.
 - [x] **CH-011 Sign-in and `@owner_required`.** Typed session sign-in (instead of Flask-Login), WTForms with CSRF protection, sign-in and sign-out pages, a decorator for private pages.
   *Done when:* tests show a private page redirects visitors and loads for the owner.
-- [ ] **CH-012 Security baseline.** Secure session cookies, security headers including a Content Security Policy, rate limiting on sign-in, session expiry.
+- [x] **CH-012 Security baseline.** Secure session cookies, security headers including a Content Security Policy, rate limiting on sign-in, session expiry.
   *Done when:* tests check the headers and the sign-in rate limit.
 
 ## Epic 2: CV and portfolio

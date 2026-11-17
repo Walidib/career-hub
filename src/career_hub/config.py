@@ -12,6 +12,9 @@ import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+# timedelta: a length of time, such as timedelta(hours=2).
+from datetime import timedelta
+
 # StrEnum: a fixed set of named values that also behave as strings.
 from enum import StrEnum
 from typing import Any
@@ -26,6 +29,12 @@ from sqlalchemy.exc import ArgumentError
 MIN_PRODUCTION_SECRET_LENGTH = 32
 DRIVER = "postgresql+psycopg"
 SETTINGS_KEY = "career_hub.settings"
+
+# A signed-in session ends after this long without a request (the cookie's
+# expiry is pushed back on every request) ...
+SESSION_IDLE_TIMEOUT = timedelta(hours=2)
+# ... and in any case this long after signing in (checked in accounts.auth).
+SESSION_MAX_AGE = timedelta(hours=12)
 
 
 class ConfigError(Exception):
@@ -53,6 +62,10 @@ class Settings:
     environment: Environment
     secret_key: str
     database_url: str
+    # Where the rate limiter keeps its counters. "memory://" is per process:
+    # fine locally, but production with several workers needs shared storage
+    # such as Redis ("redis://host:6379"). A default value makes it optional.
+    ratelimit_storage_uri: str = "memory://"
 
     # @property: read as `settings.debug`, without brackets, and always
     # derived from `environment`, so the two can't disagree.
@@ -61,6 +74,11 @@ class Settings:
         """True in development: Flask shows detailed error pages."""
         # `is` checks it's the very same object; enum members are unique, so it's safe.
         return self.environment is Environment.DEVELOPMENT
+
+    @property
+    def is_production(self) -> bool:
+        """True in production: HTTPS-only cookies and HSTS."""
+        return self.environment is Environment.PRODUCTION
 
     @property
     def testing(self) -> bool:
@@ -86,6 +104,7 @@ class Settings:
             environment=environment,
             secret_key=_secret_key(env, environment),
             database_url=_database_url(env, environment),
+            ratelimit_storage_uri=env.get("RATELIMIT_STORAGE_URI", "memory://"),
         )
 
     def flask_config(self) -> dict[str, Any]:
@@ -94,9 +113,21 @@ class Settings:
             "SECRET_KEY": self.secret_key,
             "DEBUG": self.debug,
             "TESTING": self.testing,
-            "SESSION_COOKIE_SECURE": self.environment is Environment.PRODUCTION,
+            # Secure: the cookie is only sent over HTTPS (production only,
+            # because local development uses plain HTTP).
+            "SESSION_COOKIE_SECURE": self.is_production,
+            # HttpOnly: JavaScript can't read the cookie, so injected scripts can't steal it.
             "SESSION_COOKIE_HTTPONLY": True,
+            # Lax: the cookie isn't sent with forms posted from other sites.
             "SESSION_COOKIE_SAMESITE": "Lax",
+            # Browsers only accept a "__Host-" cookie if it is Secure, has no
+            # Domain and has Path=/, so it can't be set or overridden by a subdomain.
+            "SESSION_COOKIE_NAME": "__Host-session" if self.is_production else "session",
+            "PERMANENT_SESSION_LIFETIME": SESSION_IDLE_TIMEOUT,
+            "SESSION_REFRESH_EACH_REQUEST": True,
+            "RATELIMIT_STORAGE_URI": self.ratelimit_storage_uri,
+            # Send RateLimit-* and Retry-After headers, so clients know when to retry.
+            "RATELIMIT_HEADERS_ENABLED": True,
         }
 
 
