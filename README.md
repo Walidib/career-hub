@@ -90,6 +90,17 @@ uv run flask --app career_hub db upgrade
 uv run flask --app career_hub run --debug
 ```
 
+## Configuration
+
+Settings are read from environment variables into a typed `Settings` object (`src/career_hub/config.py`). The app refuses to start if they are invalid.
+
+| Variable | Values | Notes |
+| --- | --- | --- |
+| `APP_ENV` | `development` (default), `testing`, `production` | Picks debug, testing and cookie behaviour |
+| `SECRET_KEY` | At least 32 characters | Required in production. In development and testing a random key is generated at start-up |
+
+The health check at `/healthz` returns `{"status": "ok"}`.
+
 ## Tests and code quality
 
 ```bash
