@@ -1,9 +1,12 @@
 name: CI
 
+# Runs on pushes to main and develop, and on pull requests into them.
+# Pushing a feature branch on its own does not start a run.
 on:
   push:
     branches: [main, develop]
   pull_request:
+    branches: [main, develop]
 
 # A newer push to the same branch or pull request cancels the older run.
 concurrency:

@@ -164,7 +164,7 @@ To run every hook on the whole repository:
 uv run pre-commit run --all-files
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main` and `develop`, in three parallel jobs:
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `develop` and on pull requests into them (not on feature branch pushes), in three parallel jobs:
 
 - **Lint, types and secrets:** the same pre-commit hooks as a local commit (file checks, gitleaks, ruff, `mypy --strict`).
 - **Tests:** the pytest suite against a PostgreSQL 18 service container. The run fails below 90% coverage, and the coverage table appears in the run summary.
