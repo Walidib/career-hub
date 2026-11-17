@@ -151,6 +151,8 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/
@@ -221,3 +223,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local data and dumps (never commit real job-tracker or recruiter data)
+*.sql
+*.dump
+data/
+uploads/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
