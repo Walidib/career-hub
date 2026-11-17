@@ -32,6 +32,7 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 USER app
 
 ENV PATH="/app/.venv/bin:$PATH" \
+    FLASK_APP=career_hub \
     PYTHONUNBUFFERED=1
 
 EXPOSE 8000
@@ -46,6 +47,7 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 
 ENV PATH="/app/.venv/bin:$PATH" \
+    FLASK_APP=career_hub \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 

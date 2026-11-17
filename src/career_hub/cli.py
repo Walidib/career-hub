@@ -1,0 +1,77 @@
+"""`flask db ...` commands, wrapping Alembic with the app's own settings."""
+
+from __future__ import annotations
+
+from importlib.resources import files
+
+import click
+from alembic import command
+from alembic.config import Config
+from flask import Flask
+from flask.cli import AppGroup
+
+from career_hub.config import get_settings
+
+db_cli = AppGroup("db", help="Database migrations (Alembic).")
+
+FILE_TEMPLATE = "%%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d-%%(rev)s_%%(slug)s"
+
+
+def alembic_config() -> Config:
+    """Alembic config built in code, so no alembic.ini is needed.
+
+    The migrations live inside the package, so they ship in the production
+    image along with the code.
+    """
+    config = Config()
+    config.set_main_option("script_location", str(files("career_hub") / "migrations"))
+    config.set_main_option("file_template", FILE_TEMPLATE)
+    # Lint and format each new migration file, so it passes pre-commit as generated.
+    config.set_section_option("post_write_hooks", "hooks", "ruff_fix, ruff_format")
+    for name, args in (("ruff_fix", "check --fix"), ("ruff_format", "format")):
+        config.set_section_option("post_write_hooks", f"{name}.type", "module")
+        config.set_section_option("post_write_hooks", f"{name}.module", "ruff")
+        config.set_section_option(
+            "post_write_hooks", f"{name}.options", f"{args} REVISION_SCRIPT_FILENAME"
+        )
+    config.attributes["database_url"] = get_settings().database_url
+    return config
+
+
+@db_cli.command("upgrade")
+@click.argument("revision", default="head")
+@click.option("--sql", is_flag=True, help="Print the SQL instead of running it.")
+def upgrade(revision: str, sql: bool) -> None:
+    """Upgrade the database to REVISION (default: the latest)."""
+    command.upgrade(alembic_config(), revision, sql=sql)
+
+
+@db_cli.command("downgrade")
+@click.argument("revision", default="-1")
+def downgrade(revision: str) -> None:
+    """Downgrade the database to REVISION (default: one step back)."""
+    command.downgrade(alembic_config(), revision)
+
+
+@db_cli.command("revision")
+@click.option("-m", "--message", required=True, help="Short description of the change.")
+@click.option("--autogenerate", is_flag=True, help="Compare the models with the database.")
+def revision(message: str, autogenerate: bool) -> None:
+    """Create a new migration file."""
+    command.revision(alembic_config(), message=message, autogenerate=autogenerate)
+
+
+@db_cli.command("current")
+def current() -> None:
+    """Show the revision the database is at."""
+    command.current(alembic_config(), verbose=True)
+
+
+@db_cli.command("history")
+def history() -> None:
+    """List all migrations."""
+    command.history(alembic_config())
+
+
+def init_app(app: Flask) -> None:
+    app.cli.add_command(db_cli)

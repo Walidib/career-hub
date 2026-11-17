@@ -87,8 +87,25 @@ To run the app outside Docker (the Compose database stays available on port 5433
 
 ```bash
 uv sync
-uv run flask --app career_hub run --debug
+uv run flask db upgrade
+uv run flask run --debug
 ```
+
+`.flaskenv` tells the `flask` command which app to load, and your `.env` is read automatically.
+
+### Database migrations
+
+Migrations use Alembic and live in `src/career_hub/migrations/`, so they ship inside the production image. The `flask db` commands wrap Alembic with the app's own settings:
+
+| Command | What it does |
+| --- | --- |
+| `flask db upgrade` | Apply all pending migrations |
+| `flask db downgrade` | Undo the last migration |
+| `flask db revision -m "add booking table" --autogenerate` | Create a migration by comparing the models with the database |
+| `flask db current` / `flask db history` | Show where the database is, and all migrations |
+| `flask db upgrade --sql` | Print the SQL instead of running it |
+
+New migration files are linted and formatted with ruff as they are generated.
 
 ### Docker images
 
@@ -110,6 +127,7 @@ Settings are read from environment variables into a typed `Settings` object (`sr
 | --- | --- | --- |
 | `APP_ENV` | `development` (default), `testing`, `production` | Picks debug, testing and cookie behaviour |
 | `SECRET_KEY` | At least 32 characters | Required in production. In development and testing a random key is generated at start-up |
+| `DATABASE_URL` | PostgreSQL URL | Required in production. `postgres://` URLs are accepted. Locally it is built from the `POSTGRES_*` values in `.env` and points at the Compose database |
 
 The health check at `/healthz` returns `{"status": "ok"}`.
 
