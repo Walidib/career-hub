@@ -5,6 +5,9 @@ services:
     build:
       context: .
       target: dev
+    # Rebuild on every `docker compose up`, so new dependencies in uv.lock are
+    # always installed. Unchanged layers come from the cache, so this is quick.
+    pull_policy: build
     env_file:
       - path: .env
         required: false
