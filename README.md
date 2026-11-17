@@ -1,5 +1,7 @@
 # career-hub
 
+[![CI](https://github.com/Walidib/career-hub/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Walidib/career-hub/actions/workflows/ci.yml)
+
 Personal career hub built with Flask and type hints: recruiters book calls via a public scheduler (PostgreSQL exclusion constraints prevent double bookings), plus a private job application tracker and DVA-C03 spaced-repetition flashcards.
 
 > **Status: work in progress.** Development started in November 2026. The [roadmap](#roadmap) shows what is done and what is next.
@@ -162,7 +164,11 @@ To run every hook on the whole repository:
 uv run pre-commit run --all-files
 ```
 
-On every push and pull request, GitHub Actions runs ruff, mypy in strict mode and the pytest suite against a PostgreSQL service container.
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main` and `develop`, in three parallel jobs:
+
+- **Lint, types and secrets:** the same pre-commit hooks as a local commit (file checks, gitleaks, ruff, `mypy --strict`).
+- **Tests:** the pytest suite against a PostgreSQL 18 service container. The run fails below 90% coverage, and the coverage table appears in the run summary.
+- **Docker image builds:** builds the production image, starts it and checks `/healthz`.
 
 ## Roadmap
 

@@ -73,3 +73,5 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+# The run fails if coverage drops below this. Raise it as the project grows.
+fail_under = 90
