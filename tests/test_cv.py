@@ -42,6 +42,7 @@ certifications:
     issuer: Py Co
     status: earned
     year: 2026
+    url: https://verify.example/cert/123
 education:
   - qualification: BSc Computing
     institution: Example University
@@ -183,3 +184,12 @@ def test_highlights_render_inline_markdown_safely(cv_html: str) -> None:
     assert (
         "<li><strong>Cut costs by 10%</strong> with a new &lt;b&gt;queue&lt;/b&gt;</li>" in cv_html
     )
+
+
+def test_certification_links_to_its_verification_page(cv_html: str) -> None:
+    """A certification with a url links its name there; one without stays plain text."""
+    assert (
+        '<strong><a href="https://verify.example/cert/123" rel="noopener">Python Cert</a></strong>'
+        in cv_html
+    )
+    assert "<strong>Cloud Cert</strong>" in cv_html

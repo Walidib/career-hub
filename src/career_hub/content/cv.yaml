@@ -14,7 +14,7 @@ profile:
   summary: >
     **Senior software engineer** with 9 years' experience (5 as a dedicated
     back-end engineer), building enterprise platforms.
-    Strong in object-oriented PHP, Symfony, REST APIs, payment
+    Strong in object-oriented Python and PHP, Flask, Symfony, REST APIs, payment
     and CRM integrations, and queue-driven data pipelines. Technical lead on a Drupal Commerce platform built on Symfony,
     shipping biweekly releases. Uses Claude Code
     daily, with tests and review as gates.
@@ -79,17 +79,24 @@ skills:
   - name: Databases
     skills: [PostgreSQL, MySQL, MariaDB]
   - name: Cloud and delivery
-    skills: [Docker, CI/CD, AWS (Cognito), Acquia Cloud, Sentry]
+    skills: [Docker, Git, CI/CD and DevOps, AWS (Cognito), Acquia Cloud, Sentry]
   - name: Testing
     skills: [PHPUnit (unit, kernel, functional)]
-  # Not on the PDF CV: what this site is built with.
-  - name: Python web (this site)
-    skills: [Flask, SQLAlchemy, Alembic, Pydantic, pytest, mypy]
+  # From the Microsoft Python Development specialization, and this site.
+  - name: Python
+    skills: [Flask, REST APIs, SQLAlchemy, Alembic, Pydantic, pytest, mypy]
+  - name: Data and automation
+    skills: [pandas, Matplotlib, Plotly, data analysis and visualisation, web scraping, scripting and automation]
+  - name: AI-assisted development
+    skills: [Generative AI, Claude Code]
 
 certifications:
-  - name: "Microsoft Certified: Python Programming Fundamentals"
-    issuer: Microsoft
+  # Six courses, including Python Programming Fundamentals, which this replaces.
+  - name: Microsoft Python Development Specialization
+    issuer: Microsoft (Coursera)
     status: earned
+    year: 2026
+    url: https://www.coursera.org/account/accomplishments/specialization/Q4ZCJYYL2G37
   - name: "Microsoft Certified: Azure Fundamentals"
     issuer: Microsoft
     status: earned

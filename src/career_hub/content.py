@@ -167,6 +167,8 @@ class Certification(ContentModel):
     status: Literal["earned", "in progress", "planned"]
     # ge / le: greater-or-equal / less-or-equal limits.
     year: int | None = Field(default=None, ge=1990, le=2100)
+    # A page where anyone can verify it, such as a Coursera or Credly link.
+    url: HttpUrl | None = None
 
 
 class Education(ContentModel):

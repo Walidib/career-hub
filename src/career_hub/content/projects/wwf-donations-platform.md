@@ -1,7 +1,7 @@
 ---
 title: WWF donations platform
-summary: A Drupal Commerce platform built on Symfony that takes donations for a global charity through Stripe and direct debit. Technical lead for three developers; 5% conversion uplift, proved by A/B testing.
-status: in progress
+summary: A Drupal Commerce platform built on Symfony that takes donations for a global charity through Stripe and direct debit. Technical lead for three developers; conversion uplift, proved by A/B testing.
+status: complete
 tech: [PHP 8, Symfony, Drupal Commerce, React, REST APIs, Stripe, PayPal, Direct debit, Sentry]
 featured: true
 order: 2
@@ -17,8 +17,8 @@ three developers and shipping biweekly releases in Agile delivery.
 
 ## Results
 
-- **5% uplift in donation conversion.** Analytics showed 75% of donors were on
-  mobile and 85% gave a single item, so I built a standalone in-page React
+- **uplift in donation conversion.** Analytics showed majority of donors were on
+  mobile and donated a single item, so I built a standalone in-page React
   checkout that removed the basket for single-item gifts, and proved the gain
   through A/B testing.
 - **One donation journey instead of many.** I designed the API architecture

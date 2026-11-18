@@ -96,7 +96,12 @@
         <ul class="cv-list">
           {% for cert in cv.certifications %}
             <li class="cv-item">
-              <strong>{{ cert.name }}</strong>
+              {#- Link the name to the verification page, when there is one. #}
+              {% if cert.url %}
+                <strong><a href="{{ cert.url }}" rel="noopener">{{ cert.name }}</a></strong>
+              {% else %}
+                <strong>{{ cert.name }}</strong>
+              {% endif %}
               <span class="muted">· {{ cert.issuer }}{% if cert.year %} · {{ cert.year }}{% endif %}</span>
               {#- replace(" ", "-") turns "in progress" into "in-progress" for the CSS class. #}
               {% if cert.status != "earned" %}

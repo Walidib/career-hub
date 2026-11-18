@@ -1,6 +1,6 @@
 ---
 title: London Marathon Events data platform
-summary: Three websites consolidated into one multi-site Drupal platform on PostgreSQL, with a participant portal on AWS Cognito single sign-on and a caching layer that cut page load times by 20%.
+summary: Three websites consolidated into one multi-site Drupal platform on PostgreSQL, with a participant portal on AWS Cognito single sign-on and a caching layer that cut page load times and increased performance.
 status: complete
 tech: [PHP, Symfony, Drupal, PostgreSQL, AWS Cognito, Python, REST APIs, Azure]
 order: 3
@@ -22,7 +22,7 @@ describes the work rather than linking to it.
 
 ## Performance
 
-**Page load times cut by 20%** with a resilient caching layer in front of REST
+**Page load times cut** with a resilient caching layer in front of REST
 API integrations to an Azure data warehouse. Requests authenticate with an
 access token saved in the state and generated again automatically when it
 expires. The layer keeps requests within rate limits under heavy traffic while
