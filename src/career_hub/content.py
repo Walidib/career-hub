@@ -184,6 +184,15 @@ class ProjectMeta(ContentModel):
     order: int = 100  # lower numbers are listed first
 
 
+# @dataclass writes the boring class methods for us from the fields listed
+# below: __init__ (so Name(a, b) works), __repr__ (a readable print-out) and
+# __eq__ (two objects with equal fields compare equal).
+# frozen=True: the object can't be changed after it's created; assigning to a
+#   field raises an error. Safe to share between requests, and usable as a
+#   dict key or in a set (as long as its fields can be too).
+# slots=True: stores the fields in fixed "slots" instead of a per-object dict,
+#   so objects use less memory, and a misspelled attribute raises an error
+#   instead of silently creating a new one.
 @dataclass(frozen=True, slots=True)
 class Project:
     """A loaded project: its slug, front matter and the write-up as HTML."""
@@ -193,6 +202,7 @@ class Project:
     body_html: Markup
 
 
+# The same options as Project above: generated methods, read-only, fixed slots.
 @dataclass(frozen=True, slots=True)
 class Content:
     """All site content: the CV and the projects, in display order."""

@@ -35,7 +35,16 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
-# A frozen dataclass: a read-only pair of the engine and its session factory.
+# @dataclass writes the boring class methods for us from the fields listed
+# below: __init__ (so Name(a, b) works), __repr__ (a readable print-out) and
+# __eq__ (two objects with equal fields compare equal).
+# frozen=True: the object can't be changed after it's created; assigning to a
+#   field raises an error. Safe to share between requests, and usable as a
+#   dict key or in a set (as long as its fields can be too).
+# slots=True: stores the fields in fixed "slots" instead of a per-object dict,
+#   so objects use less memory, and a misspelled attribute raises an error
+#   instead of silently creating a new one.
+# Here it holds a read-only pair: the engine and its session factory.
 @dataclass(frozen=True, slots=True)
 class Database:
     """The engine (connection pool) and the factory that creates sessions from it."""
