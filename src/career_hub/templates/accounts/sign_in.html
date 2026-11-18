@@ -2,6 +2,8 @@
 {% from "macros/forms.html" import field %}
 
 {% block title %}Sign in{% endblock %}
+{#- Keep this page out of search results. #}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
   <section class="narrow">

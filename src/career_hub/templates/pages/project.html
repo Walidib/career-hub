@@ -4,6 +4,8 @@
 
 {% block title %}{{ project.meta.title }}{% endblock %}
 {% block description %}{{ project.meta.summary }}{% endblock %}
+{#- og:type "article": a page with its own write-up. #}
+{% block og_type %}article{% endblock %}
 
 {% block content %}
   {#- `set` inside the block: blocks don't see variables set outside them. #}

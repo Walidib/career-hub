@@ -8,7 +8,9 @@
 {% extends "base.html" %}
 
 {% block title %}CV{% endblock %}
-{% block description %}{{ cv.profile.name }}: {{ cv.profile.headline }}{% endblock %}
+{% block description %}CV of {{ cv.profile.name }}, {{ cv.profile.headline }}.{% endblock %}
+{#- og:type "profile" tells link previews this page is about a person. #}
+{% block og_type %}profile{% endblock %}
 
 {% block content %}
   {% set profile = cv.profile %}

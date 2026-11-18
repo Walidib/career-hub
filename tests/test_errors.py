@@ -25,7 +25,7 @@ def failing_app(app: Flask) -> Flask:
     """An app with a route that crashes, showing the 500 page instead of raising."""
     app.config["PROPAGATE_EXCEPTIONS"] = False
 
-    @app.get("/_test/boom")
+    @app.get("/_test/crash")
     def boom() -> str:
         """A route that opens a database session, then crashes."""
         get_session()  # the request opened a session before failing
@@ -37,7 +37,7 @@ def failing_app(app: Flask) -> Flask:
 
 def test_unhandled_error_shows_the_custom_500_page(failing_app: Flask) -> None:
     """A crash shows the custom 500 page without internal details."""
-    response = failing_app.test_client().get("/_test/boom")
+    response = failing_app.test_client().get("/_test/crash")
     html = response.get_data(as_text=True)
 
     assert response.status_code == 500
@@ -48,7 +48,7 @@ def test_unhandled_error_shows_the_custom_500_page(failing_app: Flask) -> None:
 def test_500_page_rolls_back_the_requests_session(failing_app: Flask) -> None:
     """The 500 handler undoes the failed request's database work."""
     with patch("career_hub.errors.rollback_current_session") as rollback:
-        failing_app.test_client().get("/_test/boom")
+        failing_app.test_client().get("/_test/crash")
 
     rollback.assert_called_once_with()
 

@@ -72,6 +72,10 @@ class Settings:
     # Folder with cv.yaml and projects/. None means the content shipped
     # inside the package (career_hub/content).
     content_dir: Path | None = None
+    # The public address of the site, e.g. "https://walid.example", used for
+    # absolute links in link previews. None means "the address of the current
+    # request", which is fine locally; production should set SITE_URL.
+    site_url: str | None = None
 
     # @property: read as `settings.debug`, without brackets, and always
     # derived from `environment`, so the two can't disagree.
@@ -114,6 +118,7 @@ class Settings:
             # Path(...) if CONTENT_DIR is set, else None (the walrus `:=` stores
             # the value in `content_dir` while also testing it).
             content_dir=Path(content_dir) if (content_dir := env.get("CONTENT_DIR")) else None,
+            site_url=_site_url(env),
         )
 
     def flask_config(self) -> dict[str, Any]:
@@ -206,6 +211,19 @@ def _database_url(env: Mapping[str, str], environment: Environment) -> str:
     )
     # Turn the URL object back into text, keeping the password (str(url) hides it).
     return url.render_as_string(hide_password=False)
+
+
+def _site_url(env: Mapping[str, str]) -> str | None:
+    """Read SITE_URL: an http(s) address, returned without a trailing slash."""
+    raw = env.get("SITE_URL", "").strip()
+    if not raw:
+        return None
+    # A tuple of prefixes: startswith accepts several and checks each one.
+    if not raw.startswith(("https://", "http://")):
+        msg = f"SITE_URL must start with https:// or http:// (got {raw!r})"
+        raise ConfigError(msg)
+    # .rstrip("/") removes trailing slashes, so paths can be added with "/…".
+    return raw.rstrip("/")
 
 
 def _normalise_url(raw: str) -> str:

@@ -3,8 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {#- Each page fills in the title, description, og_type and robots blocks.
+      self.title() re-uses a block's content, so it's written once per page. #}
   <title>{% block title %}{% endblock %}{% if self.title() %} · {% endif %}Walid Ibrahim</title>
   <meta name="description" content="{% block description %}Senior backend developer: Python, Django, Flask and AWS.{% endblock %}">
+  {#- Private and error pages set this to keep search engines from listing them. #}
+  {% block robots %}{% endblock %}
+  {#- The one official address of this page, without any ?query. #}
+  <link rel="canonical" href="{{ canonical_url }}">
+
+  {#- Open Graph: what LinkedIn, Slack and others show when this page's link is
+      shared. Twitter/X reads the twitter: tags, falling back to og: ones. #}
+  <meta property="og:site_name" content="Walid Ibrahim">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{% if self.title() %}{{ self.title() }} · {% endif %}Walid Ibrahim">
+  <meta property="og:description" content="{{ self.description() }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Walid Ibrahim, senior backend developer">
+  <meta name="twitter:card" content="summary_large_image">
+
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
 </head>

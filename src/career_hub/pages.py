@@ -4,8 +4,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from flask import Blueprint, abort, render_template
+from flask import Blueprint, abort, render_template, request, url_for
 
+from career_hub.config import get_settings
 from career_hub.content import get_content
 
 # A blueprint groups related routes. Its name ("pages") prefixes endpoint
@@ -47,14 +48,28 @@ NAV_ITEMS: tuple[NavItem, ...] = (
 )
 
 
+def absolute_url(path: str) -> str:
+    """Turn a path such as "/cv" into a full URL, as link previews need.
+
+    Uses SITE_URL when set; otherwise the address of the current request,
+    e.g. "http://localhost:8000".
+    """
+    # request.url_root ends with "/"; rstrip removes it before adding the path.
+    base = get_settings().site_url or request.url_root.rstrip("/")
+    return base + path
+
+
 # @bp.app_context_processor runs before every template is rendered, in the
 # whole app (not only this blueprint), and adds the returned values to the
 # template's variables. That's how base.html gets `nav_items`.
 @bp.app_context_processor
 def layout_context() -> dict[str, Any]:
-    """Values every template can use: the navigation items and the current year."""
+    """Values every template can use: navigation, the year and absolute URLs."""
     return {
         "nav_items": NAV_ITEMS,
+        # request.path is the path without the query string, e.g. "/cv".
+        "canonical_url": absolute_url(request.path),
+        "og_image_url": absolute_url(url_for("static", filename="img/og-default.png")),
         # .year reads one part of the date.
         "current_year": datetime.now(UTC).year,
     }

@@ -174,6 +174,8 @@ career_hub.content.ContentError: cv.yaml is invalid:
 
 The CV is shown at `/cv`, with empty sections hidden and a print stylesheet, so the page also prints as a clean paper CV. Projects are listed at `/projects`, and each file in `projects/` gets its own page at `/projects/<slug>`: adding a project needs no code change.
 
+Every public page has its own title and description, a canonical link and Open Graph tags, so links shared on LinkedIn, Slack or X show a proper preview with a 1200×630 image (`static/img/og-default.png`). Sign-in, the owner's pages and error pages carry `noindex`, so search engines leave them out.
+
 Unknown keys are always rejected, which also keeps private fields such as a phone number off the public site. Raw HTML in Markdown is not rendered. Set `CONTENT_DIR` to load content from another folder.
 
 ## Configuration
@@ -185,6 +187,7 @@ Settings are read from environment variables into a typed `Settings` object (`sr
 | `APP_ENV` | `development` (default), `testing`, `production` | Picks debug, testing and cookie behaviour |
 | `SECRET_KEY` | At least 32 characters | Required in production. In development and testing a random key is generated at start-up |
 | `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Where rate-limit counters are kept. Memory is per process; production with several workers needs shared storage such as Redis |
+| `SITE_URL` | `https://your-domain` | The public address, used for canonical links and link previews. Locally the request's address is used; set it in production |
 | `CONTENT_DIR` | A folder path | Optional. Loads `cv.yaml` and `projects/` from there instead of the package |
 | `DATABASE_URL` | PostgreSQL URL | Required in production. `postgres://` URLs are accepted. Locally it is built from the `POSTGRES_*` values in `.env` and points at the Compose database |
 

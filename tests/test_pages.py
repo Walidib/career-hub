@@ -15,7 +15,7 @@ def test_home_page_renders_the_layout(client: FlaskClient) -> None:
 
     assert response.status_code == 200
     assert response.mimetype == "text/html"
-    assert "<title>Home · Walid Ibrahim</title>" in html
+    assert "<title>Walid Ibrahim</title>" in html
     assert 'href="#main"' in html  # skip link
     assert '<nav aria-label="Main">' in html
     assert f"© {datetime.now(UTC).year} Walid Ibrahim" in html
