@@ -38,7 +38,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
   *Done when:* invalid content fails with a clear error message.
 - [x] **CH-014 CV page.** Experience, skills, certifications and contact options, with no phone number or other private details.
   *Done when:* the page renders from `content/`.
-- [ ] **CH-015 Portfolio pages.** A projects list and a page per project, with links to GitHub and live demos.
+- [x] **CH-015 Portfolio pages.** A projects list and a page per project, with links to GitHub and live demos.
   *Done when:* adding a project file adds a page without code changes.
 - [ ] **CH-016 Page metadata.** Page titles, meta descriptions and Open Graph tags, so links shared on LinkedIn show a proper preview.
   *Done when:* each public page has its own title and description.

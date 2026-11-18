@@ -1,0 +1,30 @@
+{#- The portfolio: one card per file in content/projects. -#}
+{% extends "base.html" %}
+{#- `import … as projects_macros` loads the macros under a name, like a Python module. #}
+{% import "macros/projects.html" as projects_macros %}
+
+{% block title %}Projects{% endblock %}
+{% block description %}Projects by Walid Ibrahim: Python, Flask, Django and AWS.{% endblock %}
+
+{% block content %}
+  <h1>Projects</h1>
+
+  {% if projects %}
+    <ul class="project-grid">
+      {% for project in projects %}
+        {% set meta = project.meta %}
+        <li class="project-card">
+          <h2>
+            {#- url_for builds "/projects/<slug>" from the route name and the slug. #}
+            <a href="{{ url_for('pages.project', slug=project.slug) }}">{{ meta.title }}</a>
+            {{ projects_macros.status_badge(meta.status) }}
+          </h2>
+          <p>{{ meta.summary }}</p>
+          {{ projects_macros.project_facts(meta) }}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No projects yet.</p>
+  {% endif %}
+{% endblock %}

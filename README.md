@@ -172,7 +172,7 @@ career_hub.content.ContentError: cv.yaml is invalid:
   - profile.headlne: Extra inputs are not permitted
 ```
 
-The CV is shown at `/cv`, with empty sections hidden and a print stylesheet, so the page also prints as a clean paper CV.
+The CV is shown at `/cv`, with empty sections hidden and a print stylesheet, so the page also prints as a clean paper CV. Projects are listed at `/projects`, and each file in `projects/` gets its own page at `/projects/<slug>`: adding a project needs no code change.
 
 Unknown keys are always rejected, which also keeps private fields such as a phone number off the public site. Raw HTML in Markdown is not rendered. Set `CONTENT_DIR` to load content from another folder.
 
@@ -252,7 +252,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `develo
 ## Roadmap
 
 - [ ] App skeleton: app factory, blueprints, owner sign-in, Docker Compose with PostgreSQL, CI
-- [ ] CV and portfolio pages (CV done)
+- [x] CV and portfolio pages
 - [ ] Booking: availability windows, exclusion constraint, time zones, confirmation emails, reschedule and cancel links
 - [ ] Job application tracker: board, notes, reminders, stats, CSV export
 - [ ] DVA-C03 flashcards with SM-2 scheduling

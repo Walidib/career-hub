@@ -406,3 +406,77 @@ main {
     break-inside: avoid;
   }
 }
+
+/* Projects */
+.project-grid {
+  display: grid;
+  gap: var(--space);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Two columns once there's room for them. */
+@media (min-width: 46rem) {
+  .project-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.project-card {
+  padding: var(--space);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.project-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.project-card p {
+  margin: 0 0 0.75rem;
+}
+
+.tech-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tech-list li {
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.project-links {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+}
+
+.badge-complete {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+/* Long-form text from Markdown. */
+.prose h2 {
+  margin-top: calc(var(--space) * 2);
+  font-size: 1.25rem;
+}
+
+.prose code {
+  padding: 0.1rem 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.9em;
+}

@@ -16,10 +16,10 @@
       <a class="brand" href="{{ url_for('pages.home') }}">Walid Ibrahim</a>
       <nav aria-label="Main">
         <ul class="nav-list">
-          {% for endpoint, label in nav_items %}
+          {% for item in nav_items %}
             <li>
-              <a href="{{ url_for(endpoint) }}"
-                 {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+              <a href="{{ url_for(item.endpoint) }}"
+                 {% if item.is_current(request.endpoint) %}aria-current="page"{% endif %}>{{ item.label }}</a>
             </li>
           {% endfor %}
           {% if current_user %}

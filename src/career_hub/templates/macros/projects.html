@@ -1,0 +1,21 @@
+{#- Pieces shared by the project list and the project page.
+    A macro is a reusable piece of template, called like a function:
+    {{ project_facts(project.meta) }}. -#}
+
+{% macro status_badge(status) %}
+  {#- replace(" ", "-") turns "in progress" into "in-progress" for the CSS class. #}
+  <span class="badge badge-{{ status | replace(' ', '-') }}">{{ status }}</span>
+{% endmacro %}
+
+{% macro project_facts(meta) %}
+  <ul class="tech-list" aria-label="Technologies">
+    {% for item in meta.tech %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  {% if meta.repository or meta.demo %}
+    <p class="project-links">
+      {#- rel="noopener": the opened page can't control this tab. #}
+      {% if meta.repository %}<a href="{{ meta.repository }}" rel="noopener">Source code</a>{% endif %}
+      {% if meta.demo %}<a href="{{ meta.demo }}" rel="noopener">Live demo</a>{% endif %}
+    </p>
+  {% endif %}
+{% endmacro %}

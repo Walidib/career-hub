@@ -1,0 +1,22 @@
+{#- One project's page, from content/projects/<slug>.md. -#}
+{% extends "base.html" %}
+{% import "macros/projects.html" as projects_macros %}
+
+{% block title %}{{ project.meta.title }}{% endblock %}
+{% block description %}{{ project.meta.summary }}{% endblock %}
+
+{% block content %}
+  {#- `set` inside the block: blocks don't see variables set outside them. #}
+  {% set meta = project.meta %}
+  <article class="project">
+    <p><a href="{{ url_for('pages.projects') }}">← All projects</a></p>
+    <header>
+      <h1>{{ meta.title }} {{ projects_macros.status_badge(meta.status) }}</h1>
+      <p class="lead">{{ meta.summary }}</p>
+      {{ projects_macros.project_facts(meta) }}
+    </header>
+
+    {#- body_html is already safe HTML (Markup), rendered from Markdown with raw HTML disabled. #}
+    <div class="prose">{{ project.body_html }}</div>
+  </article>
+{% endblock %}

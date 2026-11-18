@@ -1,9 +1,10 @@
 """Public pages and the values every template needs."""
 
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from flask import Blueprint, render_template
+from flask import Blueprint, abort, render_template
 
 from career_hub.content import get_content
 
@@ -11,13 +12,30 @@ from career_hub.content import get_content
 # names, so the home page is url_for("pages.home").
 bp = Blueprint("pages", __name__)
 
-# Main navigation as (endpoint, label). Later tasks add the portfolio and
-# booking pages here.
-# list[tuple[str, str]]: a list of pairs of strings, (endpoint, label).
-NAV_ITEMS: list[tuple[str, str]] = [
-    ("pages.home", "Home"),
-    ("pages.cv", "CV"),
-]
+
+@dataclass(frozen=True, slots=True)
+class NavItem:
+    """One link in the main navigation."""
+
+    endpoint: str  # the route it links to, e.g. "pages.cv"
+    label: str  # the text shown
+    # Other routes that count as "this section", so the link stays marked as
+    # current on them too (a project page is part of Projects).
+    # field(default_factory=frozenset) gives each item its own empty set;
+    # frozenset is a set that can't be changed.
+    also_current_on: frozenset[str] = field(default_factory=frozenset)
+
+    def is_current(self, endpoint: str | None) -> bool:
+        """True if `endpoint` (the page being shown) belongs to this item."""
+        return endpoint == self.endpoint or endpoint in self.also_current_on
+
+
+# Main navigation, in display order. The booking task adds its page here.
+NAV_ITEMS: tuple[NavItem, ...] = (
+    NavItem("pages.home", "Home"),
+    NavItem("pages.cv", "CV"),
+    NavItem("pages.projects", "Projects", also_current_on=frozenset({"pages.project"})),
+)
 
 
 # @bp.app_context_processor runs before every template is rendered, in the
@@ -47,3 +65,20 @@ def cv() -> str:
     # `cv=` makes the validated CV model available as `cv` in the template,
     # so the template can write {{ cv.profile.name }}.
     return render_template("pages/cv.html", cv=get_content().cv)
+
+
+@bp.get("/projects")
+def projects() -> str:
+    """The portfolio: every project file in content/projects, in display order."""
+    return render_template("pages/projects.html", projects=get_content().projects)
+
+
+# <slug> is a URL variable: /projects/career-hub calls project(slug="career-hub").
+# No route needs adding per project: any file in content/projects gets a page.
+@bp.get("/projects/<slug>")
+def project(slug: str) -> str:
+    """One project's page, or 404 if no project file has this slug."""
+    found = get_content().project(slug)
+    if found is None:
+        abort(404)
+    return render_template("pages/project.html", project=found)
