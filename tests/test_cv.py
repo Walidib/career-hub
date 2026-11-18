@@ -23,6 +23,10 @@ experience:
     location: Remote
     start: 2023-07
     highlights: [Led the move to Python]
+    projects:
+      - name: Payments platform
+        highlights:
+          - "**Cut costs by 10%** with a new <b>queue</b>"
   - title: Developer
     organisation: Example Ltd
     start: 2020-01
@@ -167,3 +171,15 @@ def test_cv_is_in_the_navigation(client: FlaskClient) -> None:
 def test_format_year_month(value: str, expected: str) -> None:
     """YYYY-MM becomes a short month name and the year."""
     assert format_year_month(value) == expected
+
+
+def test_role_projects_group_highlights(cv_html: str) -> None:
+    """Highlights grouped by project appear under the project's name."""
+    assert '<h4 class="cv-role-project">Payments platform</h4>' in cv_html
+
+
+def test_highlights_render_inline_markdown_safely(cv_html: str) -> None:
+    """**bold** becomes <strong>, while HTML typed into a highlight stays escaped."""
+    assert (
+        "<li><strong>Cut costs by 10%</strong> with a new &lt;b&gt;queue&lt;/b&gt;</li>" in cv_html
+    )

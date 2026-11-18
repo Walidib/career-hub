@@ -150,6 +150,20 @@ def test_end_before_start(tmp_path: Path) -> None:
     assert "end (2019-06) is before start (2020-01)" in message
 
 
+def test_role_project_needs_highlights(tmp_path: Path) -> None:
+    """A project inside a role must list at least one highlight."""
+    cv = VALID_CV.replace(
+        "    highlights: [Shipped things]\n",
+        "    highlights: [Shipped things]\n"
+        "    projects:\n"
+        "      - name: Empty\n"
+        "        highlights: []\n",
+    )
+    message = error_for(tmp_path, cv=cv)
+
+    assert "experience.0.projects.0.highlights" in message
+
+
 def test_misspelled_or_unsupported_key(tmp_path: Path) -> None:
     """Unknown keys are rejected: typos, and fields like a phone number."""
     cv = VALID_CV.replace("  headline:", "  phone: '07700 900000'\n  headline:")

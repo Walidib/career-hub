@@ -480,3 +480,12 @@ main {
   border-radius: 4px;
   font-size: 0.9em;
 }
+
+/* A project heading inside a CV role. */
+.cv-role-project {
+  margin: 0.9rem 0 0;
+  font-size: 0.95rem;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--muted);
+}

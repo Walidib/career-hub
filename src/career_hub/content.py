@@ -70,6 +70,11 @@ def render_markdown(text: str) -> Markup:
     return Markup(_markdown.render(text))  # noqa: S704
 
 
+def render_markdown_inline(text: str) -> Markup:
+    """Markdown for a single line, such as **bold** and *italic*, without a <p> around it."""
+    return Markup(_markdown.renderInline(text))  # noqa: S704
+
+
 def _year_month(value: str) -> str:
     """Accept dates written as YYYY-MM, such as 2024-03."""
     if not YEAR_MONTH_PATTERN.match(value):
@@ -111,8 +116,19 @@ class Profile(ContentModel):
     summary: NonEmpty  # Markdown
 
 
+class RoleProject(ContentModel):
+    """A project within a job, with its own highlights (as on a CV)."""
+
+    name: NonEmpty
+    highlights: list[NonEmpty] = Field(min_length=1)
+
+
 class Role(ContentModel):
-    """One job in the experience section."""
+    """One job in the experience section.
+
+    Highlights may use inline Markdown, such as **bold** lead-ins. A role can
+    list highlights directly, group them by project, or both.
+    """
 
     title: NonEmpty
     organisation: NonEmpty
@@ -122,6 +138,7 @@ class Role(ContentModel):
     end: YearMonth | None = None  # leave out for a current role
     # default_factory=list gives each object its own new empty list.
     highlights: list[NonEmpty] = Field(default_factory=list)
+    projects: list[RoleProject] = Field(default_factory=list)
 
     # mode="after": runs once every field has passed its own checks.
     @model_validator(mode="after")
@@ -333,9 +350,11 @@ def get_content() -> Content:
 
 
 def init_app(app: Flask, content: Content) -> None:
-    """Store the content on the app and add the `markdown` and `month_year` filters."""
+    """Store the content on the app and add its template filters."""
     app.extensions[CONTENT_KEY] = content
     # A template filter is a function used after `|` in a template:
     # {{ cv.profile.summary | markdown }} and {{ role.start | month_year }}.
     app.add_template_filter(render_markdown, "markdown")
     app.add_template_filter(format_year_month, "month_year")
+    # {{ highlight | markdown_inline }}: **bold** without wrapping paragraphs.
+    app.add_template_filter(render_markdown_inline, "markdown_inline")

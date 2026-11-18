@@ -58,9 +58,17 @@
               </div>
               {% if role.highlights %}
                 <ul>
-                  {% for highlight in role.highlights %}<li>{{ highlight }}</li>{% endfor %}
+                  {#- markdown_inline renders **bold** lead-ins; raw HTML stays escaped. #}
+                  {% for highlight in role.highlights %}<li>{{ highlight | markdown_inline }}</li>{% endfor %}
                 </ul>
               {% endif %}
+              {#- Highlights grouped by project, each under its own small heading. #}
+              {% for project in role.projects %}
+                <h4 class="cv-role-project">{{ project.name }}</h4>
+                <ul>
+                  {% for highlight in project.highlights %}<li>{{ highlight | markdown_inline }}</li>{% endfor %}
+                </ul>
+              {% endfor %}
             </li>
           {% endfor %}
         </ol>
