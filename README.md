@@ -157,6 +157,23 @@ The `Dockerfile` has three stages:
 docker build --target runtime -t career-hub .
 ```
 
+## Content
+
+The CV and portfolio are files in `src/career_hub/content/`, so they ship inside the production image:
+
+- `cv.yaml`: profile, experience, skills, certifications, education and links.
+- `projects/<slug>.md`: one file per project. YAML front matter (title, summary, status, tech, links, order) between two `---` lines, then the write-up in Markdown. The file name becomes the page's URL.
+
+Pydantic models in `content.py` validate every file when the app starts. A missing field, a misspelled key or a badly formatted date stops the app with a message naming the file and field:
+
+```text
+career_hub.content.ContentError: cv.yaml is invalid:
+  - profile.headline: Field required
+  - profile.headlne: Extra inputs are not permitted
+```
+
+Unknown keys are always rejected, which also keeps private fields such as a phone number off the public site. Raw HTML in Markdown is not rendered. Set `CONTENT_DIR` to load content from another folder.
+
 ## Configuration
 
 Settings are read from environment variables into a typed `Settings` object (`src/career_hub/config.py`). The app refuses to start if they are invalid.
@@ -166,6 +183,7 @@ Settings are read from environment variables into a typed `Settings` object (`sr
 | `APP_ENV` | `development` (default), `testing`, `production` | Picks debug, testing and cookie behaviour |
 | `SECRET_KEY` | At least 32 characters | Required in production. In development and testing a random key is generated at start-up |
 | `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Where rate-limit counters are kept. Memory is per process; production with several workers needs shared storage such as Redis |
+| `CONTENT_DIR` | A folder path | Optional. Loads `cv.yaml` and `projects/` from there instead of the package |
 | `DATABASE_URL` | PostgreSQL URL | Required in production. `postgres://` URLs are accepted. Locally it is built from the `POSTGRES_*` values in `.env` and points at the Compose database |
 
 The health check at `/healthz` returns `{"status": "ok"}`.
@@ -179,6 +197,8 @@ src/career_hub/
 ├── owner.py          # private pages under /owner/
 ├── forms.py          # SecureForm: WTForms with CSRF tokens
 ├── security.py       # security headers and the rate limiter
+├── content.py        # loads and validates the CV and projects (Pydantic)
+├── content/          # cv.yaml and projects/*.md
 ├── config.py         # typed Settings from environment variables
 ├── db.py             # SQLAlchemy Base, engine and one session per request
 ├── cli.py            # flask db ... commands (Alembic)
@@ -240,4 +260,4 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `develo
 
 The code is released under the [MIT License](LICENSE).
 
-CV and portfolio content (text and images in `content/`) is © Walid Ibrahim, all rights reserved, and is not covered by the MIT License.
+CV and portfolio content (text and images in `src/career_hub/content/`) is © Walid Ibrahim, all rights reserved, and is not covered by the MIT License.

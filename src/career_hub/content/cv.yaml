@@ -1,0 +1,63 @@
+# CV content for the site. Validated when the app starts: a typo or a missing
+# field stops the app with a message naming the field (see career_hub/content.py).
+#
+# This site is public: no phone number, home address or date of birth.
+# Unknown keys are rejected, so a `phone:` line would stop the app on purpose.
+
+profile:
+  name: Walid Ibrahim
+  headline: Senior backend developer · Python, Django, Flask and AWS
+  # location: City, Country  # optional: remove the leading "# " to show it
+  # `>` starts a folded block: the lines below are joined into one paragraph.
+  summary: >
+    Backend developer with eight years of experience building content-heavy
+    web platforms in Drupal and PHP, now working in Python with Django, Flask
+    and AWS. I care about data modelling, tested code and systems that are
+    easy to run.
+
+# Most recent first. Dates are YYYY-MM; leave out `end` for your current role.
+# Copy this template for each role, remove the leading "# ", and fill it in:
+#
+#   - title: Senior Backend Developer
+#     organisation: Company name
+#     location: City, Country
+#     start: 2021-04
+#     end: 2026-12
+#     highlights:
+#       - What you built or changed, and the result
+#       - Another achievement, with a number if you have one
+experience: []
+
+# TODO: a starting point; keep only what you'd be happy to be interviewed on.
+skills:
+  - name: Languages
+    skills: [Python, PHP, SQL, JavaScript]
+  - name: Frameworks
+    skills: [Django, Django REST Framework, Flask, Drupal]
+  - name: Data
+    skills: [PostgreSQL, MySQL, SQLAlchemy, Alembic]
+  - name: Infrastructure and tooling
+    skills: [AWS, Docker, GitHub Actions, pytest, mypy]
+
+certifications:
+  # TODO: check the exact certificate name and year on your certificate.
+  - name: Python Development Professional Certificate
+    issuer: Microsoft
+    status: earned
+    year: 2026
+  - name: AWS Certified Developer – Associate (DVA-C03)
+    issuer: Amazon Web Services
+    status: in progress
+
+# Copy this template for each qualification:
+#
+#   - qualification: BSc Computer Science
+#     institution: University name
+#     year: 2017
+education: []
+
+links:
+  - label: GitHub
+    url: https://github.com/Walidib
+  # - label: LinkedIn
+  #   url: https://www.linkedin.com/in/your-profile

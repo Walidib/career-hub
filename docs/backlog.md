@@ -34,7 +34,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
 
 ## Epic 2: CV and portfolio
 
-- [ ] **CH-013 Content storage.** CV and projects stored as Markdown or YAML files in `content/`, loaded into typed dataclasses and validated at start-up.
+- [x] **CH-013 Content storage.** CV and projects stored as YAML and Markdown files in `src/career_hub/content/`, validated with Pydantic models at start-up.
   *Done when:* invalid content fails with a clear error message.
 - [ ] **CH-014 CV page.** Experience, skills, certifications and contact options, with no phone number or other private details.
   *Done when:* the page renders from `content/`.

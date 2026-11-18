@@ -17,6 +17,9 @@ from datetime import timedelta
 
 # StrEnum: a fixed set of named values that also behave as strings.
 from enum import StrEnum
+
+# Path: a filesystem path object.
+from pathlib import Path
 from typing import Any
 
 # current_app: the app handling the current request or command.
@@ -66,6 +69,9 @@ class Settings:
     # fine locally, but production with several workers needs shared storage
     # such as Redis ("redis://host:6379"). A default value makes it optional.
     ratelimit_storage_uri: str = "memory://"
+    # Folder with cv.yaml and projects/. None means the content shipped
+    # inside the package (career_hub/content).
+    content_dir: Path | None = None
 
     # @property: read as `settings.debug`, without brackets, and always
     # derived from `environment`, so the two can't disagree.
@@ -105,6 +111,9 @@ class Settings:
             secret_key=_secret_key(env, environment),
             database_url=_database_url(env, environment),
             ratelimit_storage_uri=env.get("RATELIMIT_STORAGE_URI", "memory://"),
+            # Path(...) if CONTENT_DIR is set, else None (the walrus `:=` stores
+            # the value in `content_dir` while also testing it).
+            content_dir=Path(content_dir) if (content_dir := env.get("CONTENT_DIR")) else None,
         )
 
     def flask_config(self) -> dict[str, Any]:
