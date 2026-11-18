@@ -8,7 +8,7 @@
 
 profile:
   name: Walid Ibrahim
-  headline: Senior back-end engineer · Python, PHP and Symfony
+  headline: Senior back-end engineer · Python, Flask, PHP and Symfony
   location: London, UK
   # `>` starts a folded block: the lines below are joined into one paragraph.
   summary: >
@@ -71,7 +71,9 @@ experience:
 
 skills:
   - name: Languages
-    skills: [PHP 8, SQL, JavaScript (React), Python, Twig]
+    skills: [Python, JavaScript (React), PHP 8, SQL, Jinja, Twig]
+  - name: Python
+    skills: [Flask, REST APIs, SQLAlchemy, Alembic, Pydantic, pytest, mypy]
   - name: Back end and architecture
     skills: [Symfony, REST API design, queue-driven processing, third-party integrations]
   - name: Payments and data
@@ -83,8 +85,6 @@ skills:
   - name: Testing
     skills: [PHPUnit (unit, kernel, functional)]
   # From the Microsoft Python Development specialization, and this site.
-  - name: Python
-    skills: [Flask, REST APIs, SQLAlchemy, Alembic, Pydantic, pytest, mypy]
   - name: Data and automation
     skills: [pandas, Matplotlib, Plotly, data analysis and visualisation, web scraping, scripting and automation]
   - name: AI-assisted development

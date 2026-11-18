@@ -36,6 +36,21 @@
       {{ profile.summary | markdown }}
     </section>
 
+    {% if cv.skills %}
+      <section aria-labelledby="skills-heading">
+        <h2 id="skills-heading">Skills</h2>
+        <dl class="cv-skills">
+          {% for group in cv.skills %}
+            <div>
+              <dt>{{ group.name }}</dt>
+              {#- join(", ") glues the list's items into one string. #}
+              <dd>{{ group.skills | join(", ") }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </section>
+    {% endif %}
+
     {% if cv.experience %}
       <section aria-labelledby="experience-heading">
         <h2 id="experience-heading">Experience</h2>
@@ -72,21 +87,6 @@
             </li>
           {% endfor %}
         </ol>
-      </section>
-    {% endif %}
-
-    {% if cv.skills %}
-      <section aria-labelledby="skills-heading">
-        <h2 id="skills-heading">Skills</h2>
-        <dl class="cv-skills">
-          {% for group in cv.skills %}
-            <div>
-              <dt>{{ group.name }}</dt>
-              {#- join(", ") glues the list's items into one string. #}
-              <dd>{{ group.skills | join(", ") }}</dd>
-            </div>
-          {% endfor %}
-        </dl>
       </section>
     {% endif %}
 
