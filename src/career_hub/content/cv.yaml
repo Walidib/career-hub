@@ -19,6 +19,33 @@ profile:
     shipping biweekly releases. Uses Claude Code
     daily, with tests and review as gates.
 
+  # --- Home page -------------------------------------------------------------
+  # The line under "Hi, I'm Walid." (the CV page keeps `headline` above).
+  home_headline: Senior back-end engineer, now building in Python, Flask and AWS.
+  # A short introduction (Markdown). [text](/path) makes a link.
+  intro: >
+    I'm a senior back-end engineer with 9 years' experience building
+    enterprise platforms: payments, CRM integrations and queue-driven data pipelines.
+    I'm now building in Python. [This site](/projects/career-hub) is a Flask
+    app, written with type hints and tested against a real PostgreSQL database.
+
+  # Up to four headline numbers. Keep each value short (12 characters at most).
+  key_facts:
+    - value: 9 years
+      label: building web platforms, 5 as a dedicated back-end engineer
+    - value: WWF
+      label: donations platform, as technical lead
+    - value: "3"
+      label: developers led as technical lead, shipping every two weeks
+    - value: "96"
+      label: WCAG accessibility score
+
+  # What I'm doing now (inline Markdown).
+  currently:
+    - Building [this site](/projects/career-hub) in Flask, one small, tested task at a time.
+    - Completed the **Microsoft Python Development** specialization (Coursera, 2026).
+    - Preparing for **AWS Certified Developer – Associate**.
+
 # Most recent first. Dates are YYYY-MM; leave out `end` for your current role.
 experience:
   - title: Senior Back-end Developer

@@ -1,17 +1,81 @@
+{#- The home page. Text comes from the profile in content/cv.yaml (intro,
+    key_facts, currently) and from project files with `featured: true`.
+    Each section is hidden when its content is empty. -#}
 {% extends "base.html" %}
+{% import "macros/projects.html" as projects_macros %}
 
 {#- No title block: the page title is just "Walid Ibrahim". #}
 {% block description %}Senior backend developer working in Python, Django, Flask and AWS: CV and projects.{% endblock %}
 
 {% block content %}
-  <section class="hero">
-    <h1>Hi, I'm Walid.</h1>
-    <p class="lead">
-      Senior backend developer, moving from Drupal and PHP to Python, Django, Flask and AWS.
-    </p>
-    <p>
-      This site is being built in the open. My CV, portfolio and a page for booking a call
-      with me are on the way.
+  {% set profile = cv.profile %}
+
+  <section class="hero" aria-labelledby="hero-heading">
+    <h1 id="hero-heading">Hi, I'm Walid.</h1>
+    {#- `a or b`: the home headline if set, otherwise the CV headline. #}
+    <p class="lead">{{ profile.home_headline or profile.headline }}</p>
+    {% if profile.intro %}{{ profile.intro | markdown }}{% endif %}
+    <p class="actions">
+      <a class="button" href="{{ url_for('pages.cv') }}">Read my CV</a>
+      <a class="button button-secondary" href="{{ url_for('pages.projects') }}">See my projects</a>
     </p>
   </section>
+
+  {% if profile.key_facts %}
+    <section aria-labelledby="facts-heading">
+      <h2 id="facts-heading" class="visually-hidden">Key facts</h2>
+      {#- <dl> pairs each value with its label, so screen readers read them together. #}
+      <dl class="key-facts">
+        {% for fact in profile.key_facts %}
+          <div class="key-fact">
+            {#- The label comes first in the HTML for screen readers; CSS shows the value on top. #}
+            <dt>{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </section>
+  {% endif %}
+
+  {% if featured %}
+    <section class="home-section" aria-labelledby="featured-heading">
+      <h2 id="featured-heading">Featured projects</h2>
+      <ul class="project-grid">
+        {% for project in featured %}
+          {% set meta = project.meta %}
+          <li class="project-card">
+            <h3>
+              <a href="{{ url_for('pages.project', slug=project.slug) }}">{{ meta.title }}</a>
+              {{ projects_macros.status_badge(meta.status) }}
+            </h3>
+            <p>{{ meta.summary }}</p>
+            {{ projects_macros.project_facts(meta) }}
+          </li>
+        {% endfor %}
+      </ul>
+      <p><a href="{{ url_for('pages.projects') }}">All projects →</a></p>
+    </section>
+  {% endif %}
+
+  {% if profile.currently %}
+    <section class="home-section" aria-labelledby="now-heading">
+      <h2 id="now-heading">What I'm doing now</h2>
+      <ul class="now-list">
+        {% for item in profile.currently %}<li>{{ item | markdown_inline }}</li>{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if cv.links %}
+    <section class="home-section" aria-labelledby="contact-heading">
+      <h2 id="contact-heading">Get in touch</h2>
+      <p>The quickest way to reach me is on
+        {% for link in cv.links -%}
+          {#- loop.last is True on the final item; loop.first on the first. -#}
+          {% if not loop.first %}{% if loop.last %} or {% else %}, {% endif %}{% endif -%}
+          <a href="{{ link.url }}" rel="me noopener">{{ link.label }}</a>
+        {%- endfor %}.
+      </p>
+    </section>
+  {% endif %}
 {% endblock %}

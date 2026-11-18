@@ -107,13 +107,28 @@ class Link(ContentModel):
     url: HttpUrl
 
 
+class KeyFact(ContentModel):
+    """A headline number for the home page, such as "+5%" / "donation conversion"."""
+
+    # Field(max_length=…) keeps the value short enough to show large.
+    value: NonEmpty = Field(max_length=12)
+    label: NonEmpty
+
+
 class Profile(ContentModel):
     """Who the CV is about. No phone number or home address: the site is public."""
 
     name: NonEmpty
     headline: NonEmpty
     location: str | None = None  # a city or region, if you want to show one
-    summary: NonEmpty  # Markdown
+    summary: NonEmpty  # Markdown, shown on the CV page
+
+    # Shown on the home page; all optional.
+    home_headline: str | None = None  # the home page's lead line; the CV headline if unset
+    intro: str | None = None  # Markdown: a short, friendly introduction
+    # max_length=4: the home page shows them in one row on wide screens.
+    key_facts: list[KeyFact] = Field(default_factory=list, max_length=4)
+    currently: list[NonEmpty] = Field(default_factory=list)  # inline Markdown
 
 
 class RoleProject(ContentModel):

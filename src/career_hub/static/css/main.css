@@ -489,3 +489,92 @@ main {
   font-weight: 600;
   color: var(--muted);
 }
+
+/* Home page */
+.hero {
+  padding: calc(var(--space) * 1.5) 0 var(--space);
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 2.8rem); /* grows with the screen, within limits */
+}
+
+.hero .lead {
+  margin: 0.5rem 0 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* Links styled as buttons (Read my CV, See my projects). */
+a.button {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.button-secondary {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent);
+}
+
+/* Key facts: two per row on phones, four on wider screens. */
+.key-facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space);
+  margin: var(--space) 0 0;
+}
+
+@media (min-width: 46rem) {
+  .key-facts {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* The label comes first in the HTML; column-reverse shows the value above it. */
+.key-fact {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: var(--space);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.key-fact dd {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+.key-fact dt {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.home-section {
+  margin-top: calc(var(--space) * 2.5);
+}
+
+.project-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.now-list {
+  padding-left: 1.25rem;
+}
+
+.now-list li + li {
+  margin-top: 0.35rem;
+}

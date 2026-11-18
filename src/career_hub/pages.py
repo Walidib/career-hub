@@ -79,8 +79,11 @@ def layout_context() -> dict[str, Any]:
 # answers other methods, such as POST, with 405 Method Not Allowed.
 @bp.get("/")
 def home() -> str:
-    """The home page."""
-    return render_template("pages/home.html")
+    """The home page: an introduction, key facts, featured projects and links."""
+    content = get_content()
+    # A list comprehension: build a list from the projects whose `featured` is True.
+    featured = [project for project in content.projects if project.meta.featured]
+    return render_template("pages/home.html", cv=content.cv, featured=featured)
 
 
 @bp.get("/cv")
