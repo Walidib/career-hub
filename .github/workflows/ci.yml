@@ -101,8 +101,12 @@ jobs:
           push: false
           load: true
           tags: career-hub:ci
+          # Reuse layers saved by earlier runs, so unchanged steps are skipped.
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Save layers only on pushes to main or develop: GitHub may refuse
+          # cache writes from other runs, such as pull requests. ignore-error=true
+          # means a refused save never fails the build: the cache only adds speed.
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,ignore-error=true' || '' }}
 
       # The image must start and answer its health check.
       - name: Smoke test the image
