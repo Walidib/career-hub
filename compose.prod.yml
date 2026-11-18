@@ -1,0 +1,68 @@
+# Run the production image locally, configured as it will be when deployed:
+#
+#   PROD_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))") \
+#     docker compose -f compose.prod.yml up --build
+#
+# Then open http://localhost:8080. It uses its own database and Redis, kept
+# apart from the development stack (docker-compose.yml) by the project name.
+name: career-hub-prod
+
+services:
+  # Runs `flask db upgrade` once and exits. The app starts only after it has
+  # finished successfully, as a deployment's "release" step would.
+  migrate:
+    build:
+      context: .
+      target: runtime
+    image: career-hub:prod
+    command: ["flask", "db", "upgrade"]
+    environment: &app-env
+      APP_ENV: production
+      # Empty if PROD_SECRET_KEY isn't set; the app then refuses to start with
+      # "SECRET_KEY must be set to at least 32 characters in production".
+      SECRET_KEY: ${PROD_SECRET_KEY:-}
+      DATABASE_URL: postgresql://career_hub:prod-local-only@db:5432/career_hub
+      RATELIMIT_STORAGE_URI: redis://redis:6379
+      SITE_URL: http://localhost:8080
+      TRUSTED_PROXIES: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: career-hub:prod
+    # `*app-env` reuses the `&app-env` block above, so both services get the
+    # same settings.
+    environment: *app-env
+    ports:
+      - "8080:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: career_hub
+      POSTGRES_PASSWORD: prod-local-only
+      POSTGRES_DB: career_hub
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U career_hub -d career_hub"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -55,7 +55,9 @@ USER app
 WORKDIR /app
 EXPOSE 8000
 
+# Checks /healthz on whatever port PORT says (8000 if unset).
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+    CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ.get('PORT', '8000')}/healthz\", timeout=2)"]
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "career_hub:create_app()"]
+# Gunicorn's settings (port, workers, timeouts, logs) are in career_hub/gunicorn_conf.py.
+CMD ["gunicorn", "-c", "python:career_hub.gunicorn_conf", "career_hub:create_app()"]

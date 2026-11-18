@@ -13,7 +13,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.wrappers import Response
 
-from career_hub.config import Environment, get_settings
+from career_hub.config import Environment, Settings, get_settings
 
 # Content Security Policy: where the browser may load each kind of content
 # from. 'self' means this site only. Joined with "; " into one header value.
@@ -63,9 +63,16 @@ def add_security_headers(response: Response) -> Response:
     return response
 
 
-def init_app(app: Flask) -> None:
+def init_app(app: Flask, settings: Settings) -> None:
     """Turn on the headers and the rate limiter for this app."""
     # after_request: Flask calls the function with every response, including
     # error pages and static files, and sends what it returns.
     app.after_request(add_security_headers)
     limiter.init_app(app)
+    if settings.is_production and settings.ratelimit_storage_uri.startswith("memory://"):
+        # Each gunicorn worker would keep its own counts, so the real limit
+        # would be several times higher. Not fatal, but worth fixing.
+        app.logger.warning(
+            "RATELIMIT_STORAGE_URI is memory:// in production: each worker counts "
+            "separately. Set it to shared storage such as redis://host:6379."
+        )

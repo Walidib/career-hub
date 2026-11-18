@@ -76,6 +76,10 @@ class Settings:
     # absolute links in link previews. None means "the address of the current
     # request", which is fine locally; production should set SITE_URL.
     site_url: str | None = None
+    # How many proxies sit in front of the app and add X-Forwarded-* headers.
+    # Hosting platforms usually have one; 0 (the default) trusts none, which
+    # is right locally, where anyone could send those headers.
+    trusted_proxies: int = 0
 
     # @property: read as `settings.debug`, without brackets, and always
     # derived from `environment`, so the two can't disagree.
@@ -119,6 +123,7 @@ class Settings:
             # the value in `content_dir` while also testing it).
             content_dir=Path(content_dir) if (content_dir := env.get("CONTENT_DIR")) else None,
             site_url=_site_url(env),
+            trusted_proxies=_trusted_proxies(env),
         )
 
     def flask_config(self) -> dict[str, Any]:
@@ -139,6 +144,10 @@ class Settings:
             "SESSION_COOKIE_NAME": "__Host-session" if self.is_production else "session",
             "PERMANENT_SESSION_LIFETIME": SESSION_IDLE_TIMEOUT,
             "SESSION_REFRESH_EACH_REQUEST": True,
+            # How long browsers may cache static files. A year in production,
+            # where every static URL carries a ?v=<content hash> (see serving.py),
+            # so a changed file gets a new URL. None: revalidate every time.
+            "SEND_FILE_MAX_AGE_DEFAULT": timedelta(days=365) if self.is_production else None,
             "RATELIMIT_STORAGE_URI": self.ratelimit_storage_uri,
             # Send RateLimit-* and Retry-After headers, so clients know when to retry.
             "RATELIMIT_HEADERS_ENABLED": True,
@@ -211,6 +220,16 @@ def _database_url(env: Mapping[str, str], environment: Environment) -> str:
     )
     # Turn the URL object back into text, keeping the password (str(url) hides it).
     return url.render_as_string(hide_password=False)
+
+
+def _trusted_proxies(env: Mapping[str, str]) -> int:
+    """Read TRUSTED_PROXIES: a whole number, 0 or more."""
+    raw = env.get("TRUSTED_PROXIES", "0")
+    # str.isdigit() is True only for strings made of the digits 0-9.
+    if not raw.isdigit():
+        msg = f"TRUSTED_PROXIES must be a whole number, 0 or more (got {raw!r})"
+        raise ConfigError(msg)
+    return int(raw)
 
 
 def _site_url(env: Mapping[str, str]) -> str | None:

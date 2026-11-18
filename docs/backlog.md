@@ -45,7 +45,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
 
 ## Epic 3: First deployment
 
-- [ ] **CH-017 Production setup.** gunicorn, production config, static files, a health check used by the host.
+- [x] **CH-017 Production setup.** gunicorn, production config, static files, a health check used by the host.
   *Done when:* the production Docker image runs locally with production settings.
 - [ ] **CH-018 Deploy.** Pick a host (Render or Fly.io for now, AWS later), managed PostgreSQL, HTTPS.
   *Done when:* the CV pages are live at a public URL.

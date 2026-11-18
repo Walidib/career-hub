@@ -104,7 +104,9 @@ def test_preview_image_is_absolute_and_served(client: FlaskClient) -> None:
     page = page_html(client, "/")
     image_url = meta(page, "og:image")
 
-    assert image_url == "http://localhost/static/img/og-default.png"
+    # The ?v=<hash> suffix comes from static URL versioning (serving.py).
+    assert image_url is not None
+    assert re.fullmatch(r"http://localhost/static/img/og-default\.png\?v=[0-9a-f]{12}", image_url)
     assert meta(page, "og:image:width") == "1200"
     assert meta(page, "og:image:height") == "630"
     response = client.get("/static/img/og-default.png")
@@ -133,7 +135,9 @@ def test_site_url_is_used_for_absolute_links(
     page = page_html(create_app(settings, database=database).test_client(), "/cv")
 
     assert canonical_of(page) == "https://walid.example/cv"
-    assert meta(page, "og:image") == "https://walid.example/static/img/og-default.png"
+    assert (meta(page, "og:image") or "").startswith(
+        "https://walid.example/static/img/og-default.png?v="
+    )
 
 
 def test_quotes_in_titles_dont_break_the_tags(

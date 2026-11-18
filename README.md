@@ -151,11 +151,21 @@ The `Dockerfile` has three stages:
 
 - `builder` installs the locked dependencies and the app into a virtual environment.
 - `dev` adds the dev tools and runs Flask with auto-reload. Docker Compose uses this stage.
-- `runtime` is the production image: the virtual environment only, a non-root user, gunicorn and a health check.
+- `runtime` is the production image: the virtual environment only, a non-root user, gunicorn (settings in `src/career_hub/gunicorn_conf.py`) and a health check.
 
 ```bash
 docker build --target runtime -t career-hub .
 ```
+
+### Running the production image locally
+
+`compose.prod.yml` runs the production image as it will run when deployed: `APP_ENV=production`, gunicorn with two workers, PostgreSQL, Redis for rate-limit counters, and migrations as a separate step that must succeed before the app starts.
+
+```bash
+PROD_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))") docker compose -f compose.prod.yml up --build
+```
+
+Then open <http://localhost:8080>. Stop it with `docker compose -f compose.prod.yml down`.
 
 ## Content
 
@@ -187,11 +197,18 @@ Settings are read from environment variables into a typed `Settings` object (`sr
 | `APP_ENV` | `development` (default), `testing`, `production` | Picks debug, testing and cookie behaviour |
 | `SECRET_KEY` | At least 32 characters | Required in production. In development and testing a random key is generated at start-up |
 | `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Where rate-limit counters are kept. Memory is per process; production with several workers needs shared storage such as Redis |
+| `TRUSTED_PROXIES` | `0` (default), `1` … | How many proxies in front of the app add `X-Forwarded-*` headers. Set to `1` behind a hosting platform's proxy, so rate limits see visitors' real IP addresses and HTTPS is detected |
+| `PORT`, `WEB_CONCURRENCY` | Port (default `8000`), worker count (default `2`) | Read by gunicorn; hosting platforms usually set them |
 | `SITE_URL` | `https://your-domain` | The public address, used for canonical links and link previews. Locally the request's address is used; set it in production |
 | `CONTENT_DIR` | A folder path | Optional. Loads `cv.yaml` and `projects/` from there instead of the package |
 | `DATABASE_URL` | PostgreSQL URL | Required in production. `postgres://` URLs are accepted. Locally it is built from the `POSTGRES_*` values in `.env` and points at the Compose database |
 
-The health check at `/healthz` returns `{"status": "ok"}`.
+Health checks:
+
+- `/healthz` (liveness) returns `{"status": "ok"}` while the web process runs. It doesn't touch the database, so a database outage can't make the host restart a healthy app in a loop.
+- `/readyz` (readiness) also runs `SELECT 1`, returning 503 when the database is unreachable.
+
+In production, static files are cached by browsers for a year. Every static URL carries `?v=<hash of the file>`, so a changed file gets a new URL and is fetched again.
 
 ## Project layout
 
@@ -202,6 +219,8 @@ src/career_hub/
 ├── owner.py          # private pages under /owner/
 ├── forms.py          # SecureForm: WTForms with CSRF tokens
 ├── security.py       # security headers and the rate limiter
+├── serving.py        # proxy headers and cache-busting static URLs
+├── gunicorn_conf.py  # production web server settings
 ├── content.py        # loads and validates the CV and projects (Pydantic)
 ├── content/          # cv.yaml and projects/*.md
 ├── config.py         # typed Settings from environment variables

@@ -19,3 +19,4 @@ docker-compose.yml
 .DS_Store
 .idea
 .vscode
+compose.prod.yml
