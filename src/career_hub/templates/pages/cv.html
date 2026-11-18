@@ -1,0 +1,115 @@
+{#- The CV page. Everything comes from content/cv.yaml, through the `cv` model.
+    Jinja syntax used here:
+    - {{ value }} prints a value, HTML-escaped (so text can't inject tags).
+    - {% if %} / {% for %} … {% endfor %} control what is shown.
+    - value | filter passes a value through a filter, e.g. | markdown.
+    - Comments use curly brace + hash; a dash inside the marker also trims
+      the whitespace next to it, so comments leave no blank lines. -#}
+{% extends "base.html" %}
+
+{% block title %}CV{% endblock %}
+{% block description %}{{ cv.profile.name }}: {{ cv.profile.headline }}{% endblock %}
+
+{% block content %}
+  {% set profile = cv.profile %}
+  <article class="cv">
+    <header class="cv-header">
+      <h1>{{ profile.name }}</h1>
+      <p class="lead">{{ profile.headline }}</p>
+      {% if profile.location %}<p class="muted">{{ profile.location }}</p>{% endif %}
+      {% if cv.links %}
+        <ul class="cv-links">
+          {% for link in cv.links %}
+            {#- rel="noopener" stops the opened site controlling this tab;
+                rel="me" tells services such as GitHub this is my own site. #}
+            <li><a href="{{ link.url }}" rel="me noopener">{{ link.label }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </header>
+
+    <section aria-labelledby="summary-heading">
+      <h2 id="summary-heading" class="visually-hidden">Summary</h2>
+      {#- The summary is Markdown; the filter returns safe HTML (raw HTML is disabled). #}
+      {{ profile.summary | markdown }}
+    </section>
+
+    {% if cv.experience %}
+      <section aria-labelledby="experience-heading">
+        <h2 id="experience-heading">Experience</h2>
+        <ol class="cv-list">
+          {% for role in cv.experience %}
+            <li class="cv-item">
+              <div class="cv-item-head">
+                <h3>{{ role.title }} <span class="muted">· {{ role.organisation }}</span></h3>
+                <p class="cv-dates">
+                  {#- <time datetime="2024-03"> gives machines the exact date. #}
+                  <time datetime="{{ role.start }}">{{ role.start | month_year }}</time>
+                  –
+                  {% if role.end %}
+                    <time datetime="{{ role.end }}">{{ role.end | month_year }}</time>
+                  {% else %}
+                    present
+                  {% endif %}
+                  {% if role.location %}· {{ role.location }}{% endif %}
+                </p>
+              </div>
+              {% if role.highlights %}
+                <ul>
+                  {% for highlight in role.highlights %}<li>{{ highlight }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+
+    {% if cv.skills %}
+      <section aria-labelledby="skills-heading">
+        <h2 id="skills-heading">Skills</h2>
+        <dl class="cv-skills">
+          {% for group in cv.skills %}
+            <div>
+              <dt>{{ group.name }}</dt>
+              {#- join(", ") glues the list's items into one string. #}
+              <dd>{{ group.skills | join(", ") }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </section>
+    {% endif %}
+
+    {% if cv.certifications %}
+      <section aria-labelledby="certifications-heading">
+        <h2 id="certifications-heading">Certifications</h2>
+        <ul class="cv-list">
+          {% for cert in cv.certifications %}
+            <li class="cv-item">
+              <strong>{{ cert.name }}</strong>
+              <span class="muted">· {{ cert.issuer }}{% if cert.year %} · {{ cert.year }}{% endif %}</span>
+              {#- replace(" ", "-") turns "in progress" into "in-progress" for the CSS class. #}
+              {% if cert.status != "earned" %}
+                <span class="badge badge-{{ cert.status | replace(' ', '-') }}">{{ cert.status }}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    {% if cv.education %}
+      <section aria-labelledby="education-heading">
+        <h2 id="education-heading">Education</h2>
+        <ul class="cv-list">
+          {% for item in cv.education %}
+            <li class="cv-item">
+              <strong>{{ item.qualification }}</strong>
+              <span class="muted">· {{ item.institution }}{% if item.year %} · {{ item.year }}{% endif %}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </article>
+{% endblock %}

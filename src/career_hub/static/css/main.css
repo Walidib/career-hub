@@ -273,3 +273,136 @@ main {
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
+
+/* Hidden on screen but read by screen readers (for headings that are
+   obvious visually but still help navigation). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* CV page */
+.cv section {
+  margin-top: calc(var(--space) * 2);
+}
+
+.cv h2 {
+  font-size: 1.15rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.35rem;
+}
+
+.cv-header h1 {
+  margin-bottom: 0.25rem;
+}
+
+.cv-header .lead {
+  margin-top: 0;
+}
+
+.cv-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-item + .cv-item {
+  margin-top: calc(var(--space) * 1.25);
+}
+
+.cv-item h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.cv-item ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.cv-dates {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.cv-skills {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+/* Skill groups as two columns on wider screens: name, then the skills. */
+@media (min-width: 40rem) {
+  .cv-skills div {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: var(--space);
+  }
+}
+
+.cv-skills dt {
+  font-weight: 600;
+}
+
+.cv-skills dd {
+  margin: 0;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+/* Printing: just the content, in black on white, with link addresses shown. */
+@media print {
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .flashes {
+    display: none;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  main {
+    padding: 0;
+  }
+
+  a {
+    color: #000;
+  }
+
+  .cv-links a::after {
+    content: " (" attr(href) ")";
+  }
+
+  .cv-item {
+    break-inside: avoid;
+  }
+}

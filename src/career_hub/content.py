@@ -289,6 +289,33 @@ def _load_project(path: Path) -> Project:
     return Project(slug=slug, meta=meta, body_html=render_markdown(body))
 
 
+# Short month names, indexed by month number. Index 0 is unused, so that
+# MONTH_NAMES[3] is "Mar".
+MONTH_NAMES = (
+    "",
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+
+
+def format_year_month(value: str) -> str:
+    """Turn "2024-03" into "Mar 2024" for display."""
+    # .split("-") breaks the string at the hyphen; unpacking puts the two parts
+    # into `year` and `month` in one step.
+    year, month = value.split("-")
+    return f"{MONTH_NAMES[int(month)]} {year}"
+
+
 def get_content() -> Content:
     """The content of the running app."""
     content: Content = current_app.extensions[CONTENT_KEY]
@@ -296,7 +323,9 @@ def get_content() -> Content:
 
 
 def init_app(app: Flask, content: Content) -> None:
-    """Store the content on the app and add the `markdown` template filter."""
+    """Store the content on the app and add the `markdown` and `month_year` filters."""
     app.extensions[CONTENT_KEY] = content
-    # In a template: {{ cv.profile.summary | markdown }}
+    # A template filter is a function used after `|` in a template:
+    # {{ cv.profile.summary | markdown }} and {{ role.start | month_year }}.
     app.add_template_filter(render_markdown, "markdown")
+    app.add_template_filter(format_year_month, "month_year")

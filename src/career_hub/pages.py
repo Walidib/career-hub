@@ -5,15 +5,18 @@ from typing import Any
 
 from flask import Blueprint, render_template
 
+from career_hub.content import get_content
+
 # A blueprint groups related routes. Its name ("pages") prefixes endpoint
 # names, so the home page is url_for("pages.home").
 bp = Blueprint("pages", __name__)
 
-# Main navigation as (endpoint, label). Later tasks add the CV, portfolio and
+# Main navigation as (endpoint, label). Later tasks add the portfolio and
 # booking pages here.
 # list[tuple[str, str]]: a list of pairs of strings, (endpoint, label).
 NAV_ITEMS: list[tuple[str, str]] = [
     ("pages.home", "Home"),
+    ("pages.cv", "CV"),
 ]
 
 
@@ -36,3 +39,11 @@ def layout_context() -> dict[str, Any]:
 def home() -> str:
     """The home page."""
     return render_template("pages/home.html")
+
+
+@bp.get("/cv")
+def cv() -> str:
+    """The CV page, built from content/cv.yaml."""
+    # `cv=` makes the validated CV model available as `cv` in the template,
+    # so the template can write {{ cv.profile.name }}.
+    return render_template("pages/cv.html", cv=get_content().cv)
