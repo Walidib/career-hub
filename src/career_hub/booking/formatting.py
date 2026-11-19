@@ -14,9 +14,9 @@ METHOD_LABELS = {
     CallMethod.TEAMS: "Microsoft Teams",
 }
 METHOD_HINTS = {
-    CallMethod.PHONE: "You call me. My number is in your confirmation email.",
-    CallMethod.GOOGLE_MEET: "You send the invite. The address is in your confirmation email.",
-    CallMethod.TEAMS: "You send the invite. The address is in your confirmation email.",
+    CallMethod.PHONE: "You can call me. My number is in your confirmation email.",
+    CallMethod.GOOGLE_MEET: "You can send the invite. The address is in your confirmation email.",
+    CallMethod.TEAMS: "You can send the invite. The address is in your confirmation email.",
 }
 
 
