@@ -118,6 +118,30 @@ PostgreSQL **advisory lock** for the London date and for the email address
 before counting, so two simultaneous bookings can't both see "4 so far" and
 both succeed.
 
+### In code
+
+`booking/service.py` puts this together in `create_booking()`, inside
+`unit_of_work()` (one transaction: all or nothing):
+
+1. Take the advisory locks: the date first, then the email (always in that
+   order, so two bookings can't deadlock).
+2. Refuse if the email already has 3 upcoming confirmed calls.
+3. Check the time is still open, with the same rules engine as the booking
+   page (`open_start_times()`), which also applies the daily maximum.
+4. Insert and flush. If the exclusion constraint fires, the booking lost a
+   race and `unit_of_work()` turns the error into `SlotTakenError`.
+
+Each refusal is a `BookingError` subclass with a message safe to show the
+booker:
+
+| Error | Message |
+| --- | --- |
+| `SlotTakenError` | That time was just taken. Please choose another. |
+| `SlotUnavailableError` | That time is no longer available. Please choose another. |
+| `DailyLimitReachedError` | That day is now fully booked. Please choose another day. |
+| `TooManyUpcomingError` | You already have 3 upcoming calls booked with this email address … |
+| `InvalidBookingDetailsError` | Please enter a valid email address. |
+
 ## 6. Working out the open times
 
 `booking/open_times.py` turns the rules in section 2 into a list of start
