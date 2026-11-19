@@ -1,0 +1,77 @@
+{#- The owner's availability: weekly hours and blocked dates (London time). -#}
+{% extends "base.html" %}
+{% from "macros/forms.html" import field %}
+
+{% block title %}Availability{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <p><a href="{{ url_for('owner.dashboard') }}">← Dashboard</a></p>
+  <h1>Availability</h1>
+  <p class="muted">All times are London time (Europe/London), so they follow British Summer Time.</p>
+
+  <section class="home-section" aria-labelledby="hours-heading">
+    <h2 id="hours-heading">Weekly hours</h2>
+    <form method="post" action="{{ url_for('availability.save_hours') }}">
+      {{ hours_form.csrf_token }}
+      {% if hours_form.days.errors %}
+        <ul class="field-errors" role="alert">
+          {#- A FieldList's own errors are plain messages; its rows' errors are dicts, so skip those. #}
+          {% for error in hours_form.days.errors if error is string %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      <table class="hours-table">
+        <thead>
+          <tr><th scope="col">Day</th><th scope="col">Available</th><th scope="col">From</th><th scope="col">To</th></tr>
+        </thead>
+        <tbody>
+          {#- zip() isn't available in Jinja, so loop.index0 (0, 1, 2 …) picks each day's name. #}
+          {% for row in hours_form.days %}
+            {% set day = row.form %}
+            {% set name = weekday_names[loop.index0] %}
+            <tr>
+              <th scope="row">{{ name }}</th>
+              <td>{{ day.available(**{"aria-label": name ~ " available"}) }}</td>
+              <td>{{ day.starts(**{"aria-label": name ~ " from"}) }}</td>
+              <td>{{ day.ends(**{"aria-label": name ~ " to"}) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <button type="submit" class="button">Save weekly hours</button>
+    </form>
+  </section>
+
+  <section class="home-section narrow" aria-labelledby="blocked-heading">
+    <h2 id="blocked-heading">Blocked dates</h2>
+    <p class="muted">No calls can be booked on a blocked date.</p>
+
+    <form method="post" action="{{ url_for('availability.add_blocked_date') }}" novalidate>
+      {{ block_form.csrf_token }}
+      {{ field(block_form.day, required=true) }}
+      {{ field(block_form.reason) }}
+      <button type="submit" class="button">Block date</button>
+    </form>
+
+    {% if blocked %}
+      <ul class="blocked-list">
+        {% for item in blocked %}
+          <li>
+            <span>
+              {#- strftime formats a date: %A weekday, %B month name, %Y year. #}
+              <strong>{{ item.day.strftime("%A") }} {{ item.day.day }} {{ item.day.strftime("%B %Y") }}</strong>
+              {% if item.reason %}<span class="muted">· {{ item.reason }}</span>{% endif %}
+            </span>
+            <form class="inline-form" method="post"
+                  action="{{ url_for('availability.remove_blocked_date', blocked_id=item.id) }}">
+              {{ unblock_form.csrf_token }}
+              <button type="submit" class="link-button">Remove</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No upcoming blocked dates.</p>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -60,7 +60,7 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
 
 - [x] **CH-020 Booking design note.** Write down the data model and rules in `docs/booking.md`: call lengths, minimum notice, how far ahead people can book, gaps between calls, call methods, limits, and booking states.
   *Done when:* the note answers every rule question the later tasks need.
-- [ ] **CH-021 Availability windows.** Models and migrations for weekly availability windows (seeded Monday to Friday, 10:00–18:00 Europe/London) and whole-day blocked dates, plus owner pages to edit the weekly hours and add or remove blocked dates. See `docs/booking.md`.
+- [x] **CH-021 Availability windows.** Models and migrations for weekly availability windows (seeded Monday to Friday, 10:00–18:00 Europe/London) and whole-day blocked dates, plus owner pages to edit the weekly hours and add or remove blocked dates. See `docs/booking.md`.
   *Done when:* the owner can change the weekly hours and block a date, and a blocked date offers no times.
 - [ ] **CH-022 Booking model and exclusion constraint.** The `booking` table from `docs/booking.md`: `blocked` range of `[start, end + 15 minutes)`, method (phone, Google Meet, Teams), status (confirmed or cancelled), `cancelled_by` (booker or owner), `reschedule_count`, and check constraints (15–90 minutes in 15-minute steps, at most 2 reschedules). An `EXCLUDE USING gist` constraint on confirmed bookings, tested with two database connections booking at once.
   *Done when:* the database rejects a confirmed booking that overlaps another or starts less than 15 minutes after one ends, including when both arrive at the same moment.

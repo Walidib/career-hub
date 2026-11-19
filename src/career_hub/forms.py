@@ -1,10 +1,10 @@
 """Base class for forms, with CSRF protection built in."""
 
 # timedelta: a length of time, such as timedelta(hours=1).
-from datetime import timedelta
-
 # Self: "an instance of whichever class this method is called on".
-from typing import Self
+from collections.abc import Mapping
+from datetime import timedelta
+from typing import Any, Self
 
 # request: the incoming HTTP request. session: the signed cookie data.
 from flask import request, session
@@ -39,16 +39,18 @@ class SecureForm(Form):
 
     @classmethod
     # Returns Self, so SignInForm.from_request() is typed as a SignInForm.
-    def from_request(cls) -> Self:
+    def from_request(cls, data: Mapping[str, Any] | None = None) -> Self:
         """Build the form for the current request.
 
         On POST it is filled with the submitted data, ready for validate();
-        on GET it starts empty.
+        on GET it starts empty, or with `data` (field name -> starting value).
         """
         # request.form holds the submitted form fields; None means "nothing submitted".
         formdata = request.form if request.method == "POST" else None
         return cls(
             formdata=formdata,
+            # WTForms uses `data` only for fields that weren't submitted.
+            data=data,
             meta={
                 # Tokens are signed with SECRET_KEY; .encode() turns the string into bytes.
                 "csrf_secret": get_settings().secret_key.encode(),

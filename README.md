@@ -216,6 +216,7 @@ In production, static files are cached by browsers for a year. Every static URL 
 src/career_hub/
 ├── app.py            # create_app(): wires settings, database, blueprints and error pages
 ├── accounts/         # owner account: User model, passwords, sign-in, @owner_required
+├── booking/          # booking rules, availability (weekly hours, blocked dates); see docs/booking.md
 ├── owner.py          # private pages under /owner/
 ├── forms.py          # SecureForm: WTForms with CSRF tokens
 ├── security.py       # security headers and the rate limiter

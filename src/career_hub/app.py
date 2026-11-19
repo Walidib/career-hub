@@ -3,7 +3,19 @@
 from flask import Flask
 
 # Importing modules (not names) lets us call accounts.init_app(app) and so on.
-from career_hub import accounts, cli, content, db, errors, health, owner, pages, security, serving
+from career_hub import (
+    accounts,
+    booking,
+    cli,
+    content,
+    db,
+    errors,
+    health,
+    owner,
+    pages,
+    security,
+    serving,
+)
 from career_hub.config import SETTINGS_KEY, Settings
 
 
@@ -29,6 +41,7 @@ def create_app(settings: Settings | None = None, database: db.Database | None = 
     content.init_app(app, content.load_content(settings.content_dir or content.DEFAULT_CONTENT_DIR))
     cli.init_app(app)
     accounts.init_app(app)
+    booking.init_app(app)
     errors.init_app(app)
     security.init_app(app, settings)
     serving.init_app(app, settings)
