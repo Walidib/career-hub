@@ -51,33 +51,37 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
   *Done when:* the CV pages are live at a public URL.
 - [ ] **CH-019 Continuous deployment.** GitHub Actions deploys `main` after the checks pass.
   *Done when:* merging to `main` updates the live site.
+- [ ] **CH-049 Review content before launch.** Read every public page and content file (CV, profile, home page, project write-ups) for accuracy, private details and typos, and check each claim against the code and the PDF CV.
+  *Done when:* every public page has been read in full and its content matches the CV and what the code actually does.
+- [ ] **CH-050 Check link previews after deployment.** Real link previews can't be tested on localhost: after deployment, run the home, CV and project pages through LinkedIn's Post Inspector.
+  *Done when:* LinkedIn shows the right title, description and image for each public page.
 
 ## Epic 4: Booking (the core feature)
 
-- [ ] **CH-020 Booking design note.** Write down the data model and rules in `docs/`: call lengths (for example 20, 30 or 45 minutes), minimum notice, how far ahead people can book, gaps between calls, and booking states (confirmed, cancelled, completed).
+- [x] **CH-020 Booking design note.** Write down the data model and rules in `docs/booking.md`: call lengths, minimum notice, how far ahead people can book, gaps between calls, call methods, limits, and booking states.
   *Done when:* the note answers every rule question the later tasks need.
-- [ ] **CH-021 Availability windows.** Model, migration and owner pages to add, edit and delete windows.
-  *Done when:* the owner can publish next week's availability.
-- [ ] **CH-022 Booking model and exclusion constraint.** `tstzrange` column, the `EXCLUDE USING gist` constraint for confirmed bookings, and tests, including one where two database connections book the same time at once.
-  *Done when:* the database rejects the second, overlapping booking.
-- [ ] **CH-023 Open-times calculation.** A pure, typed function (using a generator) that returns bookable start times from the windows, existing bookings and the rules. Tested with Hypothesis.
-  *Done when:* property tests show it never returns a time that overlaps a booking or falls outside a window.
-- [ ] **CH-024 Unit of work.** A context manager that wraps each transaction and turns the constraint error into a `SlotTaken` domain error.
-  *Done when:* a booking that loses a race shows "that time was just taken".
-- [ ] **CH-025 Public booking flow.** Pick a date, then a time, then fill in name, email, company and message, then see a confirmation page. Times show in the visitor's time zone.
-  *Done when:* a recruiter can book end to end in a browser.
-- [ ] **CH-026 Email sending.** A typed email interface with SMTP (Mailpit in development) and a fake for tests. Sends a confirmation to the recruiter, with a calendar (`.ics`) attachment, and a notification to the owner.
-  *Done when:* both emails appear in Mailpit after a booking.
-- [ ] **CH-027 Reschedule and cancel links.** Signed, expiring links in the confirmation email. Rescheduling cancels the old booking and creates the new one in a single transaction.
-  *Done when:* tests cover valid, expired and tampered links.
-- [ ] **CH-028 Owner bookings page.** Upcoming and past calls, and cancelling a call with an email to the recruiter.
-  *Done when:* the owner can cancel a call and the recruiter is told.
-- [ ] **CH-029 Abuse protection.** Rate limit on the booking form, a hidden honeypot field, email validation.
-  *Done when:* tests show repeated submissions are blocked.
-- [ ] **CH-030 Data retention and privacy page.** A CLI command that deletes recruiter details a set number of days after the call, and a short privacy notice.
-  *Done when:* the command removes old personal data and keeps anonymous counts.
-- [ ] **CH-031 Reminder emails (optional).** An email to both sides the day before the call, sent by a scheduled job.
-  *Done when:* the scheduled job sends each reminder only once.
+- [ ] **CH-021 Availability windows.** Models and migrations for weekly availability windows (seeded Monday to Friday, 10:00–18:00 Europe/London) and whole-day blocked dates, plus owner pages to edit the weekly hours and add or remove blocked dates. See `docs/booking.md`.
+  *Done when:* the owner can change the weekly hours and block a date, and a blocked date offers no times.
+- [ ] **CH-022 Booking model and exclusion constraint.** The `booking` table from `docs/booking.md`: `blocked` range of `[start, end + 15 minutes)`, method (phone, Google Meet, Teams), status (confirmed or cancelled), `cancelled_by` (booker or owner), `reschedule_count`, and check constraints (15–90 minutes in 15-minute steps, at most 2 reschedules). An `EXCLUDE USING gist` constraint on confirmed bookings, tested with two database connections booking at once.
+  *Done when:* the database rejects a confirmed booking that overlaps another or starts less than 15 minutes after one ends, including when both arrive at the same moment.
+- [ ] **CH-023 Open-times calculation.** A pure, typed function (using a generator) that returns bookable start times for a chosen length: inside the weekly windows (London time), not on blocked dates, starting every 15 minutes, fitting entirely inside the window, keeping 15 minutes after every booking, at least 2 hours from now, at most 4 weeks ahead, and never on a day that already has 5 calls. Tested with Hypothesis.
+  *Done when:* property tests show it never returns a time that breaks any of these rules, across summer-time changes.
+- [ ] **CH-024 Unit of work and booking limits.** A context manager that wraps each booking transaction, turns the exclusion constraint error into a `SlotTaken` error, and takes PostgreSQL advisory locks for the London date and the email address before checking the daily maximum (5) and the per-email maximum (3 upcoming).
+  *Done when:* a booking that loses a race shows "that time was just taken", and simultaneous bookings can't exceed 5 a day or 3 per email.
+- [ ] **CH-025 Public booking flow.** A "Book a call" page: choose a length (15–90 minutes), a date and a time (shown in the visitor's time zone), and how to talk (phone, Google Meet or Teams, each shown only when configured), then enter name, email, company, optional hiring role and optional message (up to 1,000 characters), then see a confirmation page.
+  *Done when:* a recruiter or hiring manager can book a call end to end in a browser.
+- [ ] **CH-026 Email sending.** A typed email interface with SMTP (Mailpit in development) and a fake for tests. The booker's confirmation includes a calendar (`.ics`) file and the call's instructions: for phone, the owner's number (`OWNER_PHONE`); for Google Meet or Teams, a request to send an invite to the owner's invite address (`INVITE_EMAIL`). The owner is notified of every booking.
+  *Done when:* both emails appear in Mailpit with the right instructions for each method, and the phone number never appears on a web page.
+- [ ] **CH-027 Reschedule and cancel links.** Signed links in the confirmation email that stop working when the call starts. The booker can cancel any time before the call, and reschedule up to 15 minutes before it, at most twice; the new time follows every booking rule, and the same booking is updated.
+  *Done when:* tests cover valid, expired and tampered links, cancelling close to the call, and the 15-minute and two-reschedule limits.
+- [ ] **CH-028 Owner bookings page.** Upcoming and past calls with their method and status. The owner can cancel any call with an optional reason, which is emailed to the booker. Cancelled calls show who cancelled as "recruiter or hiring manager" or "you", never a name.
+  *Done when:* the owner can cancel a call and the booker receives the reason.
+- [ ] **CH-029 Abuse protection.** Rate limit on the booking form, a hidden honeypot field, email validation, and a clear message when an email already has 3 upcoming bookings.
+  *Done when:* tests show repeated submissions are blocked and a fourth upcoming booking for the same email is refused.
+- [ ] **CH-030 Data retention and privacy page.** A scheduled command, run every 15 minutes, that removes bookers' details (name, email, company, role, message) 30 minutes after their call's scheduled end (leaving room for calls that overrun), and straight away for cancelled bookings, keeping anonymous fields. A short privacy notice on the booking page.
+  *Done when:* the command removes personal data from bookings that ended 30 minutes ago and from cancelled bookings, leaves calls that ended less than 30 minutes ago untouched, and keeps the anonymous fields.
+- [ ] **CH-031 Reminder emails (optional).** An email to the booker and the owner a few hours before the call, sent by a scheduled job, repeating the call's instructions (phone number or invite request).
+  *Done when:* the scheduled job sends each reminder only once, before the call's details are removed.
 
 ## Epic 5: Job application tracker
 
@@ -121,3 +125,10 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
   *Done when:* the site loads on the domain with a valid certificate.
 - [ ] **CH-048 Final README.** Screenshots, an architecture diagram, a coverage badge, and the real measured numbers.
   *Done when:* someone new can understand and run the project from the README alone.
+
+## Epic 8: Optional extras
+
+- [ ] **CH-051 Calendar sync with Outlook.** Read busy times from the owner's Outlook calendar (Microsoft Graph) and hide them from the booking page, so blocked dates don't have to be kept up to date by hand.
+  *Done when:* a busy event in Outlook removes the matching times from the booking page.
+- [ ] **CH-052 CV upload mapping.** Upload a CV (PDF or Word) on a private page and map it to `cv.yaml`, possibly with an AI model extracting the sections, for review before saving.
+  *Done when:* uploading a CV produces a validated `cv.yaml` draft the owner can review and save.

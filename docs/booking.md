@@ -1,0 +1,183 @@
+# Booking calls: rules and design
+
+This note records the rules for the booking feature (CH-020) and the data model
+that enforces them. Later tasks (CH-021 to CH-031) build exactly this; change
+the note first if a rule changes.
+
+"Booker" below means the person booking: a recruiter or a hiring manager. The
+site and its emails always say "recruiter or hiring manager", never a name.
+
+## 1. Availability
+
+| Rule | Value |
+| --- | --- |
+| Weekly windows | **Monday to Friday, 10:00–18:00** (Europe/London), every week |
+| Blocked dates | Whole days the owner blocks for holidays and busy days |
+| Time zone | Windows are defined in **Europe/London** local time, so they follow British Summer Time. Every stored time is **UTC** |
+| Calendar sync | Not included. The owner keeps blocked dates up to date by hand (calendar sync is CH-051) |
+
+The weekly windows are stored in the database and seeded with Monday to
+Friday, 10:00–18:00, so the owner can change them later without a code change.
+
+A call must fit entirely inside a window: a 90-minute call can start at 16:30
+at the latest. The gap after a call (see below) may run past the window's end.
+
+## 2. What can be booked
+
+| Rule | Value |
+| --- | --- |
+| Call length | **15 to 90 minutes, in 15-minute steps**: 15, 30, 45, 60, 75 or 90. The booker chooses |
+| Start times | Every **15 minutes**: :00, :15, :30, :45 |
+| Gap between calls | **15 minutes** after every call |
+| Minimum notice | **2 hours**: a call must start at least 2 hours after it is booked |
+| How far ahead | **4 weeks** (28 days) from today |
+| Daily maximum | **5 confirmed calls** per day (London date) |
+
+With a 2-hour notice period, booking late in the evening for the next day
+works as expected: at 23:00, a 10:00 call the next morning is 11 hours away
+and can be booked.
+
+## 3. The booking
+
+| Rule | Value |
+| --- | --- |
+| Confirmation | **Automatic.** A booking is confirmed when it is made, and the owner is emailed |
+| Booker's details | Name, email, company, role they're hiring for (optional), message (optional, up to 1,000 characters) |
+| Bookings per person | At most **3 upcoming confirmed bookings** per email address, so a booker can hold several slots |
+
+### How the call happens
+
+The booker picks one of three methods. For video calls the booker sends the
+invite, so they own the meeting, as recruiters usually prefer:
+
+| Method | What happens | Setting |
+| --- | --- | --- |
+| **Phone** | The booker calls the owner. The owner's number is sent **only in the confirmation email**, never shown on the site | `OWNER_PHONE` |
+| **Google Meet** | The confirmation email asks the booker to send a Google Meet invite to the owner's invite address | `INVITE_EMAIL` |
+| **Microsoft Teams** | The confirmation email asks the booker to send a Teams invite to the owner's invite address | `INVITE_EMAIL` |
+
+Phone appears on the form only when `OWNER_PHONE` is set; Google Meet and
+Teams only when `INVITE_EMAIL` is set. Both are environment variables, not
+content files, so neither is committed to Git or shown on a page.
+
+Anyone who books receives the phone number and the invite address. The rate
+limit and the three-bookings-per-email rule (CH-029) keep them from being
+harvested in bulk.
+
+## 4. Changing and cancelling
+
+| Who | Rule |
+| --- | --- |
+| Booker cancels | **Any time before the call starts**, from the link in their confirmation email |
+| Booker reschedules | Up to **15 minutes before** the call, at most **2 times** per booking. The new time follows every rule above, including the 2-hour notice |
+| Owner cancels | Any time, from the owner's bookings page, with an optional reason that is emailed to the booker |
+
+The manage link in the email is signed, so it can't be guessed or edited, and
+it stops working once the call has started.
+
+### States
+
+| Status | Meaning |
+| --- | --- |
+| `confirmed` | The call is on. Only confirmed bookings block time |
+| `cancelled` | Cancelled, with `cancelled_by` set to `booker` (shown as "recruiter or hiring manager") or `owner` |
+
+"Upcoming" and "past" are not stored: they come from comparing the call's
+time with now.
+
+A reschedule changes the existing booking's time and adds one to its
+`reschedule_count`; it does not create a second booking.
+
+## 5. Blocking double bookings in the database
+
+Each booking stores a **`blocked` time range: from the call's start to its end
+plus the 15-minute gap**. A PostgreSQL exclusion constraint rejects any
+confirmed booking whose `blocked` range overlaps another's:
+
+```sql
+ALTER TABLE booking
+  ADD CONSTRAINT booking_no_overlap
+  EXCLUDE USING gist (blocked WITH &&)
+  WHERE (status = 'confirmed');
+```
+
+Ranges are half-open (`[start, end)`), so a booking blocked until 11:15 and the
+next one starting at 11:15 don't overlap. Adding the gap after each call only
+(not before and after) enforces exactly 15 minutes between calls; padding both
+sides would demand 30.
+
+Because the database enforces this, two bookers who submit the same time at
+the same moment can't both succeed: the second insert fails, the transaction
+rolls back, and the booker sees "that time was just taken".
+
+### Limits the constraint can't express
+
+The daily maximum (5 per day) and the per-email maximum (3 upcoming) count
+rows, which an exclusion constraint can't do. The booking transaction takes a
+PostgreSQL **advisory lock** for the London date and for the email address
+before counting, so two simultaneous bookings can't both see "4 so far" and
+both succeed.
+
+## 6. Data model
+
+### `availability_window`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | primary key |
+| `weekday` | smallint | 0 = Monday … 6 = Sunday |
+| `starts` | time | London local time, e.g. 10:00 |
+| `ends` | time | London local time, e.g. 17:00; after `starts` |
+
+### `blocked_date`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | primary key |
+| `day` | date | unique; London date |
+| `reason` | text, optional | only the owner sees it |
+
+### `booking`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | primary key |
+| `starts_at` | timestamptz | UTC; on a 15-minute boundary |
+| `ends_at` | timestamptz | `starts_at` + 15 to 90 minutes |
+| `blocked` | tstzrange | `[starts_at, ends_at + 15 minutes)`, used by the constraint |
+| `method` | enum | `phone`, `google_meet` or `teams` |
+| `status` | enum | `confirmed` or `cancelled` |
+| `cancelled_by` | enum, optional | `booker` or `owner`; set when cancelled |
+| `cancel_reason` | text, optional | owner's reason, emailed to the booker |
+| `reschedule_count` | smallint | 0 to 2 |
+| `name`, `email`, `company` | text | personal data; removed after the call (section 7) |
+| `hiring_role`, `message` | text, optional | personal data; removed after the call |
+| `created_at` | timestamptz | |
+| `anonymised_at` | timestamptz, optional | when the personal data was removed |
+
+Check constraints keep the data valid even if application code has a bug:
+call length between 15 and 90 minutes in 15-minute steps, `cancelled_by` set
+if and only if the status is `cancelled`, and `reschedule_count` between 0
+and 2.
+
+## 7. Personal data
+
+- **Removed 30 minutes after the call's scheduled end**, leaving room for a
+  call that overruns: a scheduled job runs every 15 minutes and clears name,
+  email, company, role and message from every booking whose end time was at
+  least 30 minutes ago (so within 45 minutes of the end). Cancelled bookings
+  are cleared straight away.
+- **Kept, anonymously:** time, length, method, status and who cancelled, for
+  simple statistics.
+- The owner should save anything worth keeping (for example, into the job
+  tracker, CH-038) before or during the call. Once removed, it can't be
+  recovered.
+- A short privacy notice on the booking page says what is collected, why, and
+  when it is deleted (CH-030).
+
+## 8. Out of scope for now
+
+- Syncing with Outlook or Google Calendar (CH-051).
+- Partial-day blocks, and one-off extra windows outside the weekly hours.
+- Automatically blocking UK bank holidays (block them by hand for now).
+- Payments, or bookings by anyone other than recruiters and hiring managers.
