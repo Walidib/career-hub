@@ -82,7 +82,7 @@ def _date_from(raw: str | None) -> date | None:
         return None
 
 
-def _start_from(raw: str | None) -> datetime | None:
+def parse_start(raw: str | None) -> datetime | None:
     """A UTC start time from "2031-07-01T09:00:00+00:00", or None if malformed."""
     try:
         moment = datetime.fromisoformat(raw) if raw else None
@@ -156,7 +156,7 @@ def details() -> ResponseReturnValue:
     # On GET the choice is in the address; on POST it's in the hidden fields.
     source = request.form if request.method == "POST" else request.args
     length = _length_from(source.get("length"))
-    start = _start_from(source.get("start"))
+    start = parse_start(source.get("start"))
     day = _date_from(source.get("date"))
     if length and day and not source.get("start"):
         # The time list was submitted without choosing: ask again on that day.

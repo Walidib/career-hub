@@ -87,8 +87,14 @@ def _overlaps_any(starts_at: datetime, ends_at: datetime, busy: Iterable[TimeWin
     return any(starts_at < b.ends_at and b.starts_at < ends_at for b in busy)
 
 
-def find_open_times(session: Session, *, length: timedelta, now: datetime) -> list[datetime]:
-    """Every bookable start time for `length`, from the database and `now` (UTC)."""
+def find_open_times(
+    session: Session, *, length: timedelta, now: datetime, ignore_id: int | None = None
+) -> list[datetime]:
+    """Every bookable start time for `length`, from the database and `now` (UTC).
+
+    `ignore_id` leaves one booking out, for moving a call: its current time
+    shouldn't block the times around it.
+    """
     first_day = london_date(now)
     last_day = london_date(now + BOOKING_HORIZON)
 
@@ -99,6 +105,8 @@ def find_open_times(session: Session, *, length: timedelta, now: datetime) -> li
             Booking.status == BookingStatus.CONFIRMED,
             Booking.ends_at + GAP_AFTER_CALL > now,
             Booking.starts_at < now + BOOKING_HORIZON + timedelta(days=1),
+            # `!=` with None would match nothing in SQL, so use -1 when there's no id.
+            Booking.id != (ignore_id if ignore_id is not None else -1),
         )
     ).all()
 

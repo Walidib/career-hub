@@ -142,3 +142,15 @@ class BookingDetailsForm(SecureForm):
         validators=[Optional(), Length(max=MESSAGE_MAX_LENGTH)],
         render_kw={"rows": 4, "maxlength": MESSAGE_MAX_LENGTH},
     )
+
+
+class CancelBookingForm(SecureForm):
+    """No fields: only the CSRF token, for the "Cancel this call" button."""
+
+
+class RescheduleForm(SecureForm):
+    """The new start time, chosen from the day's time list."""
+
+    # The template renders the time list itself; the view checks the value is
+    # a real open time, so no list of choices is needed here.
+    start = StringField("New start time", validators=[DataRequired(message="Choose a time.")])

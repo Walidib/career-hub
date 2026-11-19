@@ -57,18 +57,22 @@ def calendar_event(
     summary: str,
     description: str,
     created: datetime,
+    sequence: int = 0,
+    cancelled: bool = False,
 ) -> bytes:
     """An .ics file with one event, as UTF-8 bytes ready to attach to an email.
 
     METHOD:PUBLISH makes it a plain calendar entry, not a meeting invitation
-    that asks the recipient to accept or decline.
+    that asks the recipient to accept or decline. A later file with the same
+    UID and a higher SEQUENCE replaces the entry (a moved call); with
+    cancelled=True it removes it (METHOD:CANCEL, STATUS:CANCELLED).
     """
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//career-hub//booking//EN",
         "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH",
+        "METHOD:CANCEL" if cancelled else "METHOD:PUBLISH",
         "BEGIN:VEVENT",
         f"UID:{uid}",
         f"DTSTAMP:{_utc(created)}",
@@ -76,7 +80,8 @@ def calendar_event(
         f"DTEND:{_utc(ends_at)}",
         f"SUMMARY:{_escape(summary)}",
         f"DESCRIPTION:{_escape(description)}",
-        "STATUS:CONFIRMED",
+        f"SEQUENCE:{sequence}",
+        "STATUS:CANCELLED" if cancelled else "STATUS:CONFIRMED",
         "TRANSP:OPAQUE",  # shows as busy in the calendar
         "END:VEVENT",
         "END:VCALENDAR",

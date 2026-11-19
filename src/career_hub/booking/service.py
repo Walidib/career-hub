@@ -26,14 +26,16 @@ from sqlalchemy.orm import Session
 
 from career_hub.accounts.service import InvalidEmailError, normalise_email
 from career_hub.booking.availability import TimeWindow, windows_on
-from career_hub.booking.models import Booking, BookingStatus, CallMethod
+from career_hub.booking.models import Booking, BookingStatus, CallMethod, CancelledBy
 from career_hub.booking.open_times import london_date, open_start_times
 from career_hub.booking.rules import (
     CALL_LENGTHS,
     DAILY_MAXIMUM,
     GAP_AFTER_CALL,
+    MAX_RESCHEDULES,
     MAX_UPCOMING_PER_EMAIL,
     OWNER_TZ,
+    RESCHEDULE_CUTOFF,
 )
 
 OVERLAP_CONSTRAINT = "ex_booking_no_overlap"
@@ -78,6 +80,45 @@ class TooManyUpcomingError(BookingError):
         super().__init__(
             f"You already have {MAX_UPCOMING_PER_EMAIL} upcoming calls booked with this "
             "email address. Cancel or wait for one of them before booking another."
+        )
+
+
+class AlreadyCancelledError(BookingError):
+    """The booking was already cancelled."""
+
+    def __init__(self) -> None:
+        """Say so plainly."""
+        super().__init__("This call has already been cancelled.")
+
+
+class CallStartedError(BookingError):
+    """The call has started (or finished), so it can't be changed any more."""
+
+    def __init__(self) -> None:
+        """Explain why the link no longer works."""
+        super().__init__("This call has already started, so it can no longer be changed.")
+
+
+class RescheduleClosedError(BookingError):
+    """It's too close to the call to move it."""
+
+    def __init__(self) -> None:
+        """Give the cut-off and the alternative."""
+        minutes = int(RESCHEDULE_CUTOFF.total_seconds()) // 60
+        super().__init__(
+            f"Calls can be moved up to {minutes} minutes before they start. "
+            "You can still cancel this one."
+        )
+
+
+class RescheduleLimitError(BookingError):
+    """The booking has already been moved the maximum number of times."""
+
+    def __init__(self) -> None:
+        """Give the limit and the alternative."""
+        super().__init__(
+            f"This call has already been moved {MAX_RESCHEDULES} times. "
+            "You can cancel it and book a new time instead."
         )
 
 
@@ -175,23 +216,7 @@ def create_booking(session: Session, request: BookingRequest, *, now: datetime) 
         if _upcoming_count(session, email, now) >= MAX_UPCOMING_PER_EMAIL:
             raise TooManyUpcomingError
 
-        confirmed_that_day = _confirmed_on(session, day)
-        calls = Counter(london_date(b.starts_at) for b in confirmed_that_day)
-        open_times = open_start_times(
-            length=request.length,
-            now=now,
-            windows=windows_on(session, day),
-            taken=[
-                TimeWindow(starts_at=b.starts_at, ends_at=b.ends_at + GAP_AFTER_CALL)
-                for b in confirmed_that_day
-            ],
-            calls_per_day=calls,
-        )
-        if request.starts_at not in open_times:
-            # Tell the booker the most useful reason we know.
-            if calls[day] >= DAILY_MAXIMUM:
-                raise DailyLimitReachedError
-            raise SlotUnavailableError
+        _check_time_is_open(session, request.starts_at, request.length, now=now)
 
         booking = Booking(
             method=request.method,
@@ -210,6 +235,111 @@ def create_booking(session: Session, request: BookingRequest, *, now: datetime) 
         # the exclusion constraint is raised here, inside unit_of_work.
         session.flush()
     return booking
+
+
+def _check_time_is_open(
+    session: Session,
+    starts_at: datetime,
+    length: timedelta,
+    *,
+    now: datetime,
+    ignore: Booking | None = None,
+) -> None:
+    """Raise unless `starts_at` is an open time for a call of `length`.
+
+    Uses the same rules engine as the booking page. `ignore` leaves one
+    booking out, so a call being moved doesn't block the times around itself.
+    """
+    day = london_date(starts_at)
+    others = [b for b in _confirmed_on(session, day) if b is not ignore]
+    calls = Counter(london_date(b.starts_at) for b in others)
+    open_times = open_start_times(
+        length=length,
+        now=now,
+        windows=windows_on(session, day),
+        taken=[
+            TimeWindow(starts_at=b.starts_at, ends_at=b.ends_at + GAP_AFTER_CALL) for b in others
+        ],
+        calls_per_day=calls,
+    )
+    # `in` on a generator stops as soon as it finds a match.
+    if starts_at not in open_times:
+        # Tell the booker the most useful reason we know.
+        if calls[day] >= DAILY_MAXIMUM:
+            raise DailyLimitReachedError
+        raise SlotUnavailableError
+
+
+# --- cancelling and rescheduling -----------------------------------------------------------
+
+
+def cancel_problem(booking: Booking, *, now: datetime) -> BookingError | None:
+    """Why the booker can't cancel this booking, or None if they can.
+
+    The booker can cancel any time before the call starts.
+    """
+    if booking.status is BookingStatus.CANCELLED:
+        return AlreadyCancelledError()
+    if now >= booking.starts_at:
+        return CallStartedError()
+    return None
+
+
+def reschedule_problem(booking: Booking, *, now: datetime) -> BookingError | None:
+    """Why the booker can't move this booking, or None if they can.
+
+    Moving is allowed up to RESCHEDULE_CUTOFF before the call, at most
+    MAX_RESCHEDULES times.
+    """
+    if problem := cancel_problem(booking, now=now):
+        return problem
+    if now > booking.starts_at - RESCHEDULE_CUTOFF:
+        return RescheduleClosedError()
+    if booking.reschedule_count >= MAX_RESCHEDULES:
+        return RescheduleLimitError()
+    return None
+
+
+def cancel_booking(
+    session: Session,
+    booking: Booking,
+    *,
+    by: CancelledBy,
+    now: datetime,
+    reason: str | None = None,
+) -> None:
+    """Cancel a booking. The booker can't cancel once the call has started; the owner can."""
+    with unit_of_work(session):
+        # Lock the row, so a cancel and a reschedule can't happen at the same time.
+        session.refresh(booking, with_for_update=True)
+        if booking.status is BookingStatus.CANCELLED:
+            raise AlreadyCancelledError
+        if by is CancelledBy.BOOKER and (problem := cancel_problem(booking, now=now)):
+            raise problem
+        booking.status = BookingStatus.CANCELLED
+        booking.cancelled_by = by
+        booking.cancel_reason = (reason or "").strip() or None
+
+
+def reschedule_booking(
+    session: Session, booking: Booking, new_start: datetime, *, now: datetime
+) -> None:
+    """Move a booking to `new_start`, keeping its length. Follows every booking rule.
+
+    The same booking is updated (not a new one), and its reschedule count
+    goes up by one.
+    """
+    length = booking.ends_at - booking.starts_at
+    with unit_of_work(session):
+        lock_for_booking(session, london_date(new_start).isoformat(), booking.email or "")
+        session.refresh(booking, with_for_update=True)
+        if problem := reschedule_problem(booking, now=now):
+            raise problem
+        _check_time_is_open(session, new_start, length, now=now, ignore=booking)
+        booking.set_time(new_start, new_start + length)
+        booking.reschedule_count += 1
+        # Send the UPDATE now, so a clash with another booking is raised here.
+        session.flush()
 
 
 def _upcoming_count(session: Session, email: str, now: datetime) -> int:

@@ -13,18 +13,20 @@ from sqlalchemy.orm import Session
 from career_hub.accounts.models import User
 from career_hub.booking import public_views
 from career_hub.booking.emails import (
-    booker_confirmation,
+    Change,
+    booker_email,
     call_instructions,
-    owner_notification,
+    owner_email,
     send_booking_emails,
 )
 from career_hub.booking.ics import calendar_event
-from career_hub.booking.models import Booking, BookingStatus, CallMethod
+from career_hub.booking.models import Booking, BookingStatus, CallMethod, CancelledBy
 from career_hub.config import Settings
 from career_hub.mail import Attachment, Email, MemoryMailer, SmtpMailer, to_message
 from tests.conftest import csrf_token
 
 START = datetime(2031, 7, 1, 13, 30, tzinfo=UTC)  # 14:30 London (BST)
+LINK = "https://walid.example/book/manage/token"
 NOW = datetime(2031, 6, 28, 9, tzinfo=UTC)
 
 
@@ -34,6 +36,7 @@ def make_booking(method: CallMethod = CallMethod.PHONE, **fields: str | None) ->
         id=42,
         method=method,
         status=BookingStatus.CONFIRMED,
+        reschedule_count=0,  # the database default only applies when a row is saved
         name="Ada Example",
         email="ada@example.com",
         company="Example Ltd",
@@ -92,7 +95,7 @@ def test_long_lines_are_folded_at_75_bytes() -> None:
     assert "DESCRIPTION:" + "é" * 100 in text.replace("\r\n ", "")
 
 
-# --- the two emails -------------------------------------------------------------------------
+# --- the two emails ---------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -112,7 +115,9 @@ def test_instructions_follow_the_method(
 
 def test_booker_confirmation(settings: Settings) -> None:
     """To the booker, with the time, the instructions and a calendar file."""
-    email = booker_confirmation(make_booking(), settings, reply_to="owner@example.com")
+    email = booker_email(
+        make_booking(), settings, Change.BOOKED, reply_to="owner@example.com", link=LINK
+    )
 
     assert email.to == "ada@example.com"
     assert email.subject == "Your call with Walid Ibrahim: Tue 1 Jul, 14:30 (London time)"
@@ -124,11 +129,14 @@ def test_booker_confirmation(settings: Settings) -> None:
     assert attachment.filename == "call.ics"
     assert attachment.mime_type == ("text", "calendar")
     assert b"DTSTART:20310701T133000Z" in attachment.content
+    assert f"Reschedule (up to 15 minutes before the call) or\ncancel here:\n{LINK}" in email.text
 
 
 def test_video_confirmation_never_includes_the_phone_number(settings: Settings) -> None:
     """Only bookers who chose phone receive the number."""
-    email = booker_confirmation(make_booking(CallMethod.TEAMS), settings, reply_to=None)
+    email = booker_email(
+        make_booking(CallMethod.TEAMS), settings, Change.BOOKED, reply_to=None, link=LINK
+    )
 
     assert "7700 900123" not in email.text
     assert b"7700 900123" not in email.attachments[0].content
@@ -136,7 +144,7 @@ def test_video_confirmation_never_includes_the_phone_number(settings: Settings) 
 
 def test_owner_notification() -> None:
     """To the owner, with the booker's details; replying goes to the booker."""
-    email = owner_notification(make_booking(), to="owner@example.com")
+    email = owner_email(make_booking(), Change.BOOKED, to="owner@example.com")
 
     assert email.to == "owner@example.com"
     assert email.subject == "New call booked: Ada Example (Example Ltd), Tue 1 Jul, 14:30"
@@ -144,17 +152,20 @@ def test_owner_notification() -> None:
         assert detail in email.text
     assert email.reply_to == "ada@example.com"
     assert "removed 30 minutes after the call ends" in email.text
+    assert email.subject.startswith("New call booked:")
 
 
 def test_owner_notification_shows_a_dash_for_missing_details() -> None:
     """The optional role and message show "-" when left out."""
-    email = owner_notification(make_booking(hiring_role=None, message=None), to="o@example.com")
+    email = owner_email(
+        make_booking(hiring_role=None, message=None), Change.BOOKED, to="o@example.com"
+    )
 
     assert "Role:    -" in email.text
     assert "Message:\n-" in email.text
 
 
-# --- sending -----------------------------------------------------------------------------------
+# --- sending ----------------------------------------------------------------------------
 
 
 def test_both_emails_are_sent_when_an_owner_exists(
@@ -162,7 +173,7 @@ def test_both_emails_are_sent_when_an_owner_exists(
 ) -> None:
     """The booker and the owner each get one email."""
     mailer = MemoryMailer()
-    with app.app_context():
+    with app.test_request_context():
         assert send_booking_emails(db_session, mailer, make_booking(), settings) is True
 
     assert [e.to for e in mailer.sent] == ["ada@example.com", owner.email]
@@ -174,7 +185,7 @@ def test_without_an_owner_only_the_booker_is_emailed(
 ) -> None:
     """Before the owner account exists there's nobody to notify."""
     mailer = MemoryMailer()
-    with app.app_context():
+    with app.test_request_context():
         send_booking_emails(db_session, mailer, make_booking(), settings)
 
     assert [e.to for e in mailer.sent] == ["ada@example.com"]
@@ -201,7 +212,7 @@ def test_a_failed_email_is_logged_and_the_other_still_sent(
 ) -> None:
     """A mail failure is reported as False and logged, not raised."""
     mailer = FailingFirstMailer()
-    with app.app_context():
+    with app.test_request_context():
         assert send_booking_emails(db_session, mailer, make_booking(), settings) is False
 
     assert [e.to for e in mailer.sent] == [owner.email]
@@ -262,7 +273,7 @@ def test_message_headers_and_attachment() -> None:
     assert attachment.get_content_type() == "text/calendar"
 
 
-# --- the booking flow ----------------------------------------------------------------------------
+# --- the booking flow -------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -327,3 +338,51 @@ def test_booking_survives_a_mail_failure(
     assert db_session.scalars(select(Booking)).one().starts_at == START
     assert "confirmation email to <strong>ada@example.com</strong>" in page
     assert "couldn't be sent" in page
+
+
+# --- moved and cancelled ----------------------------------------------------------------
+
+
+def test_moved_email_says_where_from_and_updates_the_calendar(settings: Settings) -> None:
+    """A move names the old time and sends a calendar file with a higher SEQUENCE."""
+    booking = make_booking(CallMethod.TEAMS)
+    booking.reschedule_count = 1
+    old_start = START - timedelta(days=1)
+
+    email = booker_email(
+        booking, settings, Change.MOVED, reply_to=None, link=LINK, previous_start=old_start
+    )
+
+    assert email.subject.startswith("Your call with Walid Ibrahim has moved:")
+    assert "has moved from Monday 30 June at 14:30 (London time)" in email.text
+    assert b"SEQUENCE:1" in email.attachments[0].content
+    assert b"METHOD:PUBLISH" in email.attachments[0].content
+
+
+def test_cancelled_email_removes_the_calendar_entry(settings: Settings) -> None:
+    """A cancellation sends METHOD:CANCEL with a higher SEQUENCE, and no instructions."""
+    email = booker_email(make_booking(), settings, Change.CANCELLED, reply_to=None, link=LINK)
+
+    content = email.attachments[0].content
+    assert email.subject.startswith("Your call with Walid Ibrahim is cancelled:")
+    assert b"METHOD:CANCEL" in content
+    assert b"STATUS:CANCELLED" in content
+    assert b"SEQUENCE:1" in content  # one above the booking's last update (0)
+    assert "7700 900123" not in email.text
+    assert LINK not in email.text
+
+
+@pytest.mark.parametrize(
+    ("cancelled_by", "who"),
+    [("booker", "the recruiter or hiring manager"), ("owner", "you")],
+)
+def test_owner_is_told_who_cancelled_without_a_name(cancelled_by: str, who: str) -> None:
+    """The owner's notice says "the recruiter or hiring manager" or "you", never a name."""
+    booking = make_booking()
+    booking.status = BookingStatus.CANCELLED
+    booking.cancelled_by = CancelledBy(cancelled_by)
+
+    email = owner_email(booking, Change.CANCELLED, to="o@example.com")
+
+    assert email.text.startswith(f"Call cancelled by {who}.")
+    assert email.subject.startswith("Call cancelled:")

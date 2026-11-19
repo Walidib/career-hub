@@ -88,6 +88,24 @@ time with now.
 A reschedule changes the existing booking's time and adds one to its
 `reschedule_count`; it does not create a second booking.
 
+### The manage page
+
+- The link is `/book/manage/<token>`. The token is the booking id signed with
+  `SECRET_KEY` (itsdangerous, with its own salt). A bad or edited token, an
+  unknown booking, or one whose personal data is gone gives a 404.
+- The page shows the call and, while it's allowed, a "Choose a new time" button
+  and a "Cancel this call" button. Once the call has started it only says so.
+- Rescheduling uses the same month calendar and time list as booking, keeping
+  the call's length. The call's own time doesn't count as taken, so it can move
+  to a time next to (or overlapping) where it is now.
+- Cancel and reschedule lock the booking row, so a cancel and a move sent at
+  the same moment can't both happen.
+- After a move or a cancel, the booker and the owner get an email. The booker's
+  calendar file keeps the same UID with a higher `SEQUENCE`, so calendars update
+  or remove the existing entry instead of adding a new one.
+- Every booked and moved email includes the manage link; the confirmation page
+  links to it too.
+
 ## 5. Blocking double bookings in the database
 
 Each booking stores a **`blocked` time range: from the call's start to its end

@@ -2,6 +2,7 @@
     link, so this works without JavaScript; local-times.js only relabels
     times in the visitor's own time zone. -#}
 {% extends "base.html" %}
+{% import "macros/booking.html" as booking_macros %}
 
 {% block title %}Book a call{% endblock %}
 {% block description %}Book a call with Walid Ibrahim: phone, Google Meet or Microsoft Teams, at a time that suits you.{% endblock %}
@@ -37,41 +38,8 @@
         <h2 id="day-heading">2. Which day?</h2>
         {% if days %}
           <p class="muted">Highlighted dates have free times.</p>
-          <div class="calendars">
-            {% for month in months %}
-              <table class="calendar">
-                <caption>{{ month.title }}</caption>
-                <thead>
-                  <tr>
-                    {% for short, full in weekday_headings %}
-                      <th scope="col"><abbr title="{{ full }}">{{ short }}</abbr></th>
-                    {% endfor %}
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for week in month.weeks %}
-                    <tr>
-                      {% for day in week %}
-                        <td>
-                          {%- if day is none -%}
-                            {#- A day from the next or previous month: left empty. -#}
-                          {%- elif day in days -%}
-                            {#- aria-current="date" marks the chosen day for screen readers. #}
-                            <a class="calendar-day calendar-open"
-                               href="{{ url_for('booking.page', length=minutes, date=day.isoformat()) }}"
-                               aria-label="{{ day.strftime('%A') }} {{ day.day }} {{ day.strftime('%B') }}, free times"
-                               {% if day == chosen_day %}aria-current="date"{% endif %}>{{ day.day }}</a>
-                          {%- else -%}
-                            <span class="calendar-day{% if day == today %} calendar-today{% endif %}">{{ day.day }}</span>
-                          {%- endif -%}
-                        </td>
-                      {% endfor %}
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            {% endfor %}
-          </div>
+          {{ booking_macros.calendar(months, weekday_headings, days, chosen_day, today,
+                                     'booking.page', {'length': minutes}) }}
         {% else %}
           <p>There are no free times for a call this long in the next four weeks. Try a shorter call.</p>
         {% endif %}

@@ -1,0 +1,49 @@
+{#- The booker's page for one call, reached by the signed link in their emails. -#}
+{% extends "base.html" %}
+
+{% block title %}Your call{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  {% set start = booking.starts_at | in_london %}
+  <section class="narrow">
+    <h1>Your call</h1>
+    <p class="lead">
+      {{ length | length_label }} by {{ method_label }} on
+      <time datetime="{{ booking.starts_at.isoformat() }}" data-local="datetime">
+        {{ start.strftime("%A") }} {{ start.day }} {{ start.strftime("%B at %H:%M") }}
+      </time>
+      <span class="muted" data-timezone-note>(London time)</span>.
+    </p>
+
+    {% if booking.status.value == "cancelled" %}
+      <p>This call has been cancelled.</p>
+      <p><a class="button" href="{{ url_for('booking.page') }}">Book another time</a></p>
+    {% elif cancel_problem %}
+      {#- The call has started: nothing can be changed any more. #}
+      <p>{{ cancel_problem }}</p>
+    {% else %}
+      <h2>Move it</h2>
+      {% if reschedule_problem %}
+        <p class="muted">{{ reschedule_problem }}</p>
+      {% else %}
+        <p>
+          Choose a new day and time, up to 15 minutes before the call
+          (you can move it {{ moves_left }} more {{ "time" if moves_left == 1 else "times" }}).
+        </p>
+        <p><a class="button" href="{{ url_for('manage.reschedule', token=token) }}">Choose a new time</a></p>
+      {% endif %}
+
+      <h2>Cancel it</h2>
+      <p>You can cancel any time before the call starts.</p>
+      <form method="post" action="{{ url_for('manage.cancel', token=token) }}">
+        {{ cancel_form.csrf_token }}
+        <button type="submit" class="button button-danger">Cancel this call</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/local-times.js') }}" defer></script>
+{% endblock %}
