@@ -7,9 +7,9 @@ open-times calculation (CH-023) and the booking checks work with.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -105,25 +105,45 @@ def unblock_date(session: Session, blocked_id: int) -> None:
 
 
 def windows_on(session: Session, day: date) -> list[TimeWindow]:
-    """The bookable windows on a London date, as UTC moments. Empty if unavailable.
+    """The bookable windows on one London date, as UTC moments. Empty if unavailable."""
+    return windows_between(session, day, day)
+
+
+def windows_between(session: Session, first: date, last: date) -> list[TimeWindow]:
+    """The bookable windows on every London date from `first` to `last`, earliest first.
+
+    Reads the weekly hours and the blocked dates once, then works out each date
+    with the pure function windows_for().
+    """
+    hours = weekly_hours(session)
+    # A set comprehension: {expression for item in items} builds a set (fast `in` checks).
+    blocked = {
+        b.day
+        for b in session.scalars(select(BlockedDate).where(BlockedDate.day.between(first, last)))
+    }
+    windows: list[TimeWindow] = []
+    day = first
+    while day <= last:
+        # .extend() adds every item of another list to this one.
+        windows.extend(windows_for(day, hours, blocked))
+        day += timedelta(days=1)
+    return windows
+
+
+def windows_for(
+    day: date, hours: Mapping[int, Hours], blocked: Collection[date]
+) -> list[TimeWindow]:
+    """The windows on a London date, from weekly hours and blocked dates (no database).
 
     A date is unavailable when it's blocked or its weekday has no hours.
     Converting through London time handles summer time: 10:00 is 09:00 UTC
     in July (BST) and 10:00 UTC in January (GMT).
     """
-    if session.scalar(select(BlockedDate.id).where(BlockedDate.day == day)) is not None:
+    day_hours = hours.get(day.weekday())
+    if day in blocked or day_hours is None:
         return []
-    window = session.scalar(
-        select(AvailabilityWindow).where(AvailabilityWindow.weekday == day.weekday())
-    )
-    if window is None:
-        return []
-    return [
-        TimeWindow(
-            starts_at=_london_to_utc(day, window.starts),
-            ends_at=_london_to_utc(day, window.ends),
-        )
-    ]
+    starts, ends = day_hours
+    return [TimeWindow(starts_at=_london_to_utc(day, starts), ends_at=_london_to_utc(day, ends))]
 
 
 def _london_to_utc(day: date, at: time) -> datetime:

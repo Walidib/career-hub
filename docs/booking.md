@@ -118,7 +118,26 @@ PostgreSQL **advisory lock** for the London date and for the email address
 before counting, so two simultaneous bookings can't both see "4 so far" and
 both succeed.
 
-## 6. Data model
+## 6. Working out the open times
+
+`booking/open_times.py` turns the rules in section 2 into a list of start
+times for a chosen call length:
+
+- `open_start_times()` is a **pure function** (a generator): it takes the
+  windows, the taken ranges, the calls per day, the length and "now" as
+  arguments, and touches no database or clock. Each window is walked in
+  15-minute steps; a start is offered only if the call fits inside the window,
+  starts at least 2 hours from now and less than 4 weeks ahead, its
+  `[start, end + 15 minutes)` overlaps no confirmed booking's blocked range,
+  and its London date has fewer than 5 calls.
+- `find_open_times()` reads the weekly hours, blocked dates and confirmed
+  bookings from the database, then calls it.
+
+Property tests (Hypothesis) generate hundreds of random weeks around both
+summer-time changes and check that every offered time follows every rule,
+and that the results match a brute-force check of every quarter hour.
+
+## 7. Data model
 
 ### `availability_window`
 
@@ -150,7 +169,7 @@ both succeed.
 | `cancelled_by` | enum, optional | `booker` or `owner`; set when cancelled |
 | `cancel_reason` | text, optional | owner's reason, emailed to the booker |
 | `reschedule_count` | smallint | 0 to 2 |
-| `name`, `email`, `company` | text | personal data; required until removed after the call (section 7) |
+| `name`, `email`, `company` | text | personal data; required until removed after the call (section 8) |
 | `hiring_role`, `message` | text, optional | personal data; removed after the call |
 | `created_at` | timestamptz | |
 | `anonymised_at` | timestamptz, optional | when the personal data was removed |
@@ -171,7 +190,7 @@ Check constraints keep the data valid even if application code has a bug:
 
 Indexes on `starts_at` and `email` keep the time and per-email lookups fast.
 
-## 7. Personal data
+## 8. Personal data
 
 - **Removed 30 minutes after the call's scheduled end**, leaving room for a
   call that overruns: a scheduled job runs every 15 minutes and clears name,
@@ -186,7 +205,7 @@ Indexes on `starts_at` and `email` keep the time and per-email lookups fast.
 - A short privacy notice on the booking page says what is collected, why, and
   when it is deleted (CH-030).
 
-## 8. Out of scope for now
+## 9. Out of scope for now
 
 - Syncing with Outlook or Google Calendar (CH-051).
 - Partial-day blocks, and one-off extra windows outside the weekly hours.
