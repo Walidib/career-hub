@@ -2,7 +2,15 @@
 
 The work is split into epics, and each epic into tasks small enough for one branch and one pull request. Task IDs follow the `CH-xxx` commit prefix. Each task says what "done" means so it is clear when to close it.
 
-Work through the epics in order. Epic 3 deploys the app early, while it is still small, so later features ship to a live site from the start.
+## Order of work
+
+Epics are numbered by topic, not by the order they're done in. The plan:
+
+1. **Foundations, sign-in and content** (Epics 0-2): done.
+2. **Booking** (Epic 4, CH-020 to CH-030; CH-031 reminders are optional).
+3. **Launch** (Epic 3), in the order listed there: content review, deploy, production email (needed before booking goes live), error tracking, backups, custom domain, continuous deployment, link previews.
+4. **Optional:** the job tracker (Epic 5), flashcards (Epic 6) and extras (Epic 8), as time allows.
+5. **Wrap-up** (Epic 7): the final README, once the scope is settled.
 
 ## Epic 0: Foundations
 
@@ -43,16 +51,24 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
 - [x] **CH-016 Page metadata.** Page titles, meta descriptions and Open Graph tags, so links shared on LinkedIn show a proper preview.
   *Done when:* each public page has its own title and description.
 
-## Epic 3: First deployment
+## Epic 3: Launch
 
 - [x] **CH-017 Production setup.** gunicorn, production config, static files, a health check used by the host.
   *Done when:* the production Docker image runs locally with production settings.
-- [ ] **CH-018 Deploy.** Pick a host (Render or Fly.io for now, AWS later), managed PostgreSQL, HTTPS.
-  *Done when:* the CV pages are live at a public URL.
-- [ ] **CH-019 Continuous deployment.** GitHub Actions deploys `main` after the checks pass.
-  *Done when:* merging to `main` updates the live site.
 - [ ] **CH-049 Review content before launch.** Read every public page and content file (CV, profile, home page, project write-ups) for accuracy, private details and typos, and check each claim against the code and the PDF CV.
   *Done when:* every public page has been read in full and its content matches the CV and what the code actually does.
+- [ ] **CH-018 Deploy.** Pick a host (Render or Fly.io for now, AWS later), managed PostgreSQL, HTTPS.
+  *Done when:* the public pages and booking are live at a public URL.
+- [ ] **CH-044 Production email.** A real email provider, with sender records (SPF, DKIM) set up for the domain.
+  *Done when:* confirmation emails reach a Gmail inbox, not spam.
+- [ ] **CH-045 Logging and error tracking.** Structured logs, plus error tracking (for example Sentry's free tier).
+  *Done when:* a deliberate error shows up in the tracker with its request details.
+- [ ] **CH-046 Backups.** Scheduled database backups and a tested restore.
+  *Done when:* a restore into a fresh database works.
+- [ ] **CH-047 Custom domain.** Point a domain at the app, with HTTPS.
+  *Done when:* the site loads on the domain with a valid certificate.
+- [ ] **CH-019 Continuous deployment.** GitHub Actions deploys `main` after the checks pass.
+  *Done when:* merging to `main` updates the live site.
 - [ ] **CH-050 Check link previews after deployment.** Real link previews can't be tested on localhost: after deployment, run the home, CV and project pages through LinkedIn's Post Inspector.
   *Done when:* LinkedIn shows the right title, description and image for each public page.
 
@@ -113,16 +129,8 @@ Work through the epics in order. Epic 3 deploys the app early, while it is still
 - [ ] **CH-043 Progress page.** Cards due, accuracy per exam domain, review streak.
   *Done when:* the weakest domain is easy to spot.
 
-## Epic 7: Operations and polish
+## Epic 7: Wrap-up
 
-- [ ] **CH-044 Production email.** A real email provider, with sender records (SPF, DKIM) set up for the domain.
-  *Done when:* confirmation emails reach a Gmail inbox, not spam.
-- [ ] **CH-045 Logging and error tracking.** Structured logs, plus error tracking (for example Sentry's free tier).
-  *Done when:* a deliberate error shows up in the tracker with its request details.
-- [ ] **CH-046 Backups.** Scheduled database backups and a tested restore.
-  *Done when:* a restore into a fresh database works.
-- [ ] **CH-047 Custom domain.** Point a domain at the app, with HTTPS.
-  *Done when:* the site loads on the domain with a valid certificate.
 - [ ] **CH-048 Final README.** Screenshots, an architecture diagram, a coverage badge, and the real measured numbers.
   *Done when:* someone new can understand and run the project from the README alone.
 
