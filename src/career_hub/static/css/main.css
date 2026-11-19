@@ -807,3 +807,22 @@ a.button {
   height: 1px;
   overflow: hidden;
 }
+
+/* The privacy notice on the booking form: small print, but still readable. */
+.privacy-notice {
+  margin: var(--space) 0;
+  padding: 0.75rem var(--space);
+  font-size: 0.9rem;
+  background: var(--info-bg);
+  border-radius: var(--radius);
+}
+
+.privacy-notice h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.privacy-notice ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}

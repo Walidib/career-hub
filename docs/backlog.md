@@ -94,7 +94,7 @@ Epics are numbered by topic, not by the order they're done in. The plan:
   *Done when:* the owner can cancel a call and the booker receives the reason.
 - [x] **CH-029 Abuse protection.** Rate limit on the booking form, a hidden honeypot field, email validation, and a clear message when an email already has 3 upcoming bookings.
   *Done when:* tests show repeated submissions are blocked and a fourth upcoming booking for the same email is refused.
-- [ ] **CH-030 Data retention and privacy page.** A scheduled command, run every 15 minutes, that removes bookers' details (name, email, company, role, message) 30 minutes after their call's scheduled end (leaving room for calls that overrun), and straight away for cancelled bookings, keeping anonymous fields. A short privacy notice on the booking page.
+- [x] **CH-030 Data retention and privacy page.** A scheduled command, run every 15 minutes, that removes bookers' details (name, email, company, role, message) 30 minutes after their call's scheduled end (leaving room for calls that overrun), and straight away for cancelled bookings, keeping anonymous fields. A short privacy notice on the booking page.
   *Done when:* the command removes personal data from bookings that ended 30 minutes ago and from cancelled bookings, leaves calls that ended less than 30 minutes ago untouched, and keeps the anonymous fields.
 - [ ] **CH-031 Reminder emails (optional).** An email to the booker and the owner a few hours before the call, sent by a scheduled job, repeating the call's instructions (phone number or invite request).
   *Done when:* the scheduled job sends each reminder only once, before the call's details are removed.

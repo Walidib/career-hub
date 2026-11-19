@@ -47,6 +47,18 @@ services:
       redis:
         condition: service_healthy
 
+  # The data-retention job (docs/booking.md, section 9): a long-running
+  # process that removes bookers' details every 15 minutes. On a platform with
+  # a scheduler, run `flask bookings remove-personal-data` every 15 minutes
+  # instead.
+  retention:
+    image: career-hub:prod
+    command: ["flask", "bookings", "remove-personal-data", "--repeat"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   db:
     image: postgres:18-alpine
     environment:

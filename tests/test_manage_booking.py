@@ -287,22 +287,28 @@ def test_cancel_from_the_page(
     owner: User,
     mailer: MemoryMailer,
 ) -> None:
-    """Cancelling marks the call cancelled, emails both sides, and frees the time."""
+    """Cancelling marks the call cancelled, emails both sides, then removes the details.
+
+    The link stops working with the details, so the booker lands on the
+    start of booking, with the confirmation message.
+    """
     clock[0] = TUESDAY_TEN - MIN  # one minute before the call
 
     response = client.post(f"{link}/cancel", data={"csrf_token": csrf_token(client, link)})
 
-    assert response.headers["Location"] == link
+    assert response.headers["Location"] == "/book/"
     booking = db_session.query(Booking).one()
     db_session.refresh(booking)
     assert booking.status is BookingStatus.CANCELLED
     assert booking.cancelled_by is CancelledBy.BOOKER
+    assert booking.email is None
+    assert booking.anonymised_at == TUESDAY_TEN - MIN
     to_booker, to_owner = mailer.sent
+    assert to_booker.to == "ada@example.com"  # sent before the details went
     assert b"METHOD:CANCEL" in to_booker.attachments[0].content
     assert to_owner.text.startswith("Call cancelled by the recruiter or hiring manager.")
-    html = page(client, link)[1]
-    assert "This call has been cancelled." in html
-    assert "Your call is cancelled." in html
+    assert "Your call is cancelled." in page(client, "/book/")[1]
+    assert client.get(link).status_code == 404
 
 
 def test_cancel_needs_a_csrf_token(

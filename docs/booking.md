@@ -302,17 +302,32 @@ Indexes on `starts_at` and `email` keep the time and per-email lookups fast.
 ## 9. Personal data
 
 - **Removed 30 minutes after the call's scheduled end**, leaving room for a
-  call that overruns: a scheduled job runs every 15 minutes and clears name,
-  email, company, role and message from every booking whose end time was at
-  least 30 minutes ago (so within 45 minutes of the end). Cancelled bookings
-  are cleared straight away.
-- **Kept, anonymously:** time, length, method, status and who cancelled, for
-  simple statistics.
+  call that overruns. `flask bookings remove-personal-data`
+  (`booking/retention.py`) clears name, email, company, role and message from
+  every booking whose end time was at least 30 minutes ago, in one `UPDATE`,
+  and records `anonymised_at`. It runs every 15 minutes, so details go
+  between 30 and 45 minutes after the end.
+- **Cancelled bookings are cleared straight away**, right after the
+  cancellation emails are sent (they need the booker's address). The job
+  also clears any cancelled booking that still has details, as a safety net.
+  After cancelling, the booker lands on the start of booking, since the
+  manage link stops working once the details are gone.
+- **Kept, anonymously:** time, length, method, status, who cancelled, the
+  owner's cancellation reason and the reschedule count, for simple
+  statistics.
+- **Running the job:** the `retention` service in `docker-compose.yml` and
+  `compose.prod.yml` runs the command with `--repeat`, which keeps running
+  and repeats every 15 minutes; a failed run is logged and the next one still
+  happens. On a host with a scheduler, run the command without `--repeat`
+  every 15 minutes instead.
+- **IP addresses** are used only by the rate limiter, whose counters expire
+  within a day. Gunicorn's access log leaves them out
+  (`access_log_format` in `gunicorn_conf.py`).
 - The owner should save anything worth keeping (for example, into the job
   tracker, CH-038) before or during the call. Once removed, it can't be
   recovered.
-- A short privacy notice on the booking page says what is collected, why, and
-  when it is deleted (CH-030).
+- **Privacy notice:** the details form says what is collected, why, how long
+  it's kept, and how IP addresses are used.
 
 ## 10. Out of scope for now
 

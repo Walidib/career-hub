@@ -8,10 +8,12 @@ services:
     # Rebuild on every `docker compose up`, so new dependencies in uv.lock are
     # always installed. Unchanged layers come from the cache, so this is quick.
     pull_policy: build
-    env_file:
+    env_file: &app-env-file
       - path: .env
         required: false
-    environment:
+    # &app-env names this block, so the retention service below can reuse it
+    # with *app-env.
+    environment: &app-env
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-career_hub}:${POSTGRES_PASSWORD:-career_hub}@db:5432/${POSTGRES_DB:-career_hub}
       MAIL_SERVER: mailpit
@@ -48,6 +50,22 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
+
+  # The data-retention job: removes bookers' details 30 minutes after their
+  # call ends (and cancelled bookings' straight away), every 15 minutes.
+  retention:
+    build:
+      context: .
+      target: dev
+    pull_policy: build
+    command: ["flask", "--app", "career_hub", "bookings", "remove-personal-data", "--repeat"]
+    env_file: *app-env-file
+    environment: *app-env
+    volumes:
+      - ./src:/app/src:ro
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
     image: postgres:18-alpine

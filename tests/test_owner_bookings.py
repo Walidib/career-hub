@@ -210,7 +210,8 @@ def test_owner_cancels_and_the_booker_gets_the_reason(
     html = page(owner_client, location)[1]
     assert "The recruiter or hiring manager has been emailed." in html
     assert "Cancelled by you" in html
-    assert "Something urgent came up." in html
+    assert "Something urgent came up." in html  # the owner's reason is kept
+    assert "Details removed when the call was cancelled." in html
     assert ">Cancel this call</button>" not in html
 
 
@@ -308,4 +309,7 @@ def test_cancel_survives_a_mail_failure(
 
     db_session.refresh(booking)
     assert booking.status is BookingStatus.CANCELLED
-    assert "the email couldn&#39;t be sent" in page(owner_client, location)[1]
+    # The address is in the message, since the booking's details are now removed.
+    html = page(owner_client, location)[1]
+    assert "the email to ada@example.com couldn&#39;t be sent" in html
+    assert booking.email is None

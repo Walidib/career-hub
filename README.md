@@ -69,7 +69,7 @@ All times are stored in UTC. Each page shows times in the visitor's time zone, a
 
 ### Personal data
 
-Recruiter contact details are deleted a set time after the call. The repository contains only made-up seed data; real CV content, tracker entries and bookings never go into Git.
+Recruiter contact details are deleted 30 minutes after the call ends, and straight away when a call is cancelled; only the call's time, length and method are kept. Server logs leave out IP addresses. The repository contains only made-up seed data; real CV content, tracker entries and bookings never go into Git.
 
 ## Tech stack
 
@@ -101,6 +101,7 @@ docker compose up --watch
 | --- | --- | --- |
 | App | <http://localhost:8000> | Reloads when files in `src/` change |
 | Mailpit | <http://localhost:8025> | Inbox for emails sent in development |
+| Retention job | (no address) | Removes bookers' details every 15 minutes (`flask bookings remove-personal-data --repeat`) |
 | PostgreSQL | `localhost:5433` | Published on 5433 so it doesn't clash with a PostgreSQL installed on the Mac |
 
 To run the app outside Docker (the Compose database stays available on port 5433):
@@ -128,6 +129,16 @@ uv run flask set-owner-password
 ```
 
 Passwords must be 12 to 256 characters and different from the email address.
+
+### Removing bookers' details
+
+Bookers' details are removed 30 minutes after their call's scheduled end, and straight away when a call is cancelled ([docs/booking.md](docs/booking.md), section 9). The `retention` service in both compose files runs this every 15 minutes. To run it once by hand:
+
+```bash
+uv run flask bookings remove-personal-data
+```
+
+On a host with a scheduler, run that command every 15 minutes instead of the `--repeat` service.
 
 Sign in at <http://localhost:8000/sign-in>. The private pages live under `/owner/`.
 
@@ -159,7 +170,7 @@ docker build --target runtime -t career-hub .
 
 ### Running the production image locally
 
-`compose.prod.yml` runs the production image as it will run when deployed: `APP_ENV=production`, gunicorn with two workers, PostgreSQL, Redis for rate-limit counters, and migrations as a separate step that must succeed before the app starts.
+`compose.prod.yml` runs the production image as it will run when deployed: `APP_ENV=production`, gunicorn with two workers, PostgreSQL, Redis for rate-limit counters, the data-retention job, and migrations as a separate step that must succeed before the app starts.
 
 ```bash
 PROD_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))") docker compose -f compose.prod.yml up --build

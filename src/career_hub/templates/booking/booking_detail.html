@@ -38,7 +38,9 @@
         <dd class="preserve-lines">{{ booking.message or "-" }}</dd>
       {% else %}
         <dt>Booker</dt>
-        <dd class="muted">Details removed after the call.</dd>
+        <dd class="muted">
+          Details removed {{ "when the call was cancelled" if booking.status.value == "cancelled" else "after the call" }}.
+        </dd>
       {% endif %}
     </dl>
 

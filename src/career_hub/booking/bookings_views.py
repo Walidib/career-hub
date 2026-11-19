@@ -17,6 +17,7 @@ from career_hub.booking.emails import Change, send_booking_emails
 from career_hub.booking.formatting import METHOD_LABELS
 from career_hub.booking.forms import OwnerCancelForm
 from career_hub.booking.models import Booking, BookingStatus, CancelledBy
+from career_hub.booking.retention import remove_booking_details
 from career_hub.booking.service import BookingError, cancel_booking
 from career_hub.config import get_settings
 from career_hub.db import get_session
@@ -130,8 +131,12 @@ def cancel(booking_id: int) -> ResponseReturnValue:
     if sent:
         flash("Call cancelled. The recruiter or hiring manager has been emailed.", "success")
     else:
+        # Name the address here: it's about to be removed from the booking.
         flash(
-            "Call cancelled, but the email couldn't be sent. Please let them know yourself.",
+            f"Call cancelled, but the email to {booking.email} couldn't be sent. "
+            "Please let them know yourself.",
             "error",
         )
+    # The emails needed the booker's details; now they can go (docs/booking.md, section 9).
+    remove_booking_details(get_session(), booking, now=_now())
     return back

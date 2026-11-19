@@ -25,6 +25,7 @@ from career_hub.booking.forms import CancelBookingForm, RescheduleForm
 from career_hub.booking.links import booking_id_from
 from career_hub.booking.models import Booking, CancelledBy
 from career_hub.booking.open_times import find_open_times, london_date
+from career_hub.booking.retention import remove_booking_details
 from career_hub.booking.rules import BOOKING_HORIZON, MAX_RESCHEDULES
 from career_hub.booking.service import (
     BookingError,
@@ -98,8 +99,12 @@ def cancel(token: str) -> ResponseReturnValue:
         flash(str(exc), "error")
         return _back(token)
     send_booking_emails(get_session(), get_mailer(), booking, get_settings(), Change.CANCELLED)
+    # The emails needed the booker's details; now they can go (docs/booking.md,
+    # section 9). The manage link stops working with them, so go to the start
+    # of booking instead, where another time can be chosen.
+    remove_booking_details(get_session(), booking, now=_now())
     flash("Your call is cancelled. A confirmation email is on its way.", "success")
-    return _back(token)
+    return redirect(url_for("booking.page"))
 
 
 @bp.route("/<token>/reschedule", methods=["GET", "POST"])

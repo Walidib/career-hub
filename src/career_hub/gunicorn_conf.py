@@ -37,3 +37,10 @@ max_requests_jitter = 100
 # "-" means standard output and standard error, where hosts collect logs.
 accesslog = "-"
 errorlog = "-"
+
+# One line per request, without the visitor's IP address, so the host's logs
+# keep no IP addresses (the booking page's privacy notice promises IPs are
+# kept no longer than a day, in the rate limiter only). The placeholders:
+# %(t)s time, %(r)s request line, %(s)s status, %(b)s response size,
+# %(M)s duration in milliseconds.
+access_log_format = '%(t)s "%(r)s" %(s)s %(b)s %(M)sms'

@@ -2,7 +2,7 @@
 
 from flask import Flask
 
-from career_hub.booking import bookings_views, manage_views, owner_views, public_views
+from career_hub.booking import bookings_views, cli, manage_views, owner_views, public_views
 from career_hub.booking.formatting import in_london, length_label, status_label
 from career_hub.booking.links import manage_token
 
@@ -20,3 +20,5 @@ def init_app(app: Flask) -> None:
     app.add_template_filter(status_label, "status_label")
     # manage_token(id) in templates builds the signed link for a booking.
     app.add_template_global(manage_token, "manage_token")
+    # `flask bookings remove-personal-data`.
+    cli.init_app(app)

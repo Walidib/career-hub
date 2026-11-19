@@ -39,6 +39,17 @@
       {{ form.website.label }} {{ form.website }}
     </div>
 
+    {#- The privacy notice sits next to the button, where the details are given. #}
+    <section class="privacy-notice" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">Your details</h2>
+      <ul>
+        <li><strong>What:</strong> your name, email, company, and the role and message if you add them.</li>
+        <li><strong>Why:</strong> only to arrange this call. They're emailed to me, and you get a confirmation email.</li>
+        <li><strong>How long:</strong> they're deleted 30 minutes after the call ends, or as soon as it's cancelled. Only the time, length and type of call are kept, without your details.</li>
+        <li><strong>Your IP address</strong> is used only to limit repeated bookings, and is kept no longer than a day.</li>
+      </ul>
+    </section>
+
     <button type="submit" class="button">Book the call</button>
   </form>
 {% endblock %}
