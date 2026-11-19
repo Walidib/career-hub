@@ -101,7 +101,14 @@ How:    {METHOD_LABELS[booking.method]}"""
 
     if change is Change.CANCELLED:
         subject = f"Your call with {OWNER_NAME} is cancelled: {_short_when(booking.starts_at)}"
-        body = f"""Your call with {OWNER_NAME} is cancelled.
+        if booking.cancelled_by is CancelledBy.OWNER:
+            opening = "I'm sorry, but I've had to cancel our call."
+            # The owner's reason, if they gave one, on its own lines.
+            if booking.cancel_reason:
+                opening += f"\n\nReason: {booking.cancel_reason}"
+        else:
+            opening = f"Your call with {OWNER_NAME} is cancelled."
+        body = f"""{opening}
 
 {details}
 
@@ -149,6 +156,8 @@ def owner_email(
         else:
             who = "the recruiter or hiring manager"
         headline, subject_start = f"Call cancelled by {who}.", "Call cancelled"
+        if booking.cancel_reason:
+            headline += f"\nReason: {booking.cancel_reason}"
     elif change is Change.MOVED and previous_start:
         headline = f"Call moved from {_when(previous_start)}."
         subject_start = "Call moved"

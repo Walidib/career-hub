@@ -746,3 +746,54 @@ a.button {
   color: #fff;
   background: var(--error-text);
 }
+
+/* Owner bookings pages */
+/* Lets a wide table scroll sideways on a phone instead of the whole page. */
+.table-scroll {
+  overflow-x: auto;
+  margin: var(--space) 0;
+}
+
+.bookings-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.bookings-table th,
+.bookings-table td {
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+/* The row headings are the call times: keep them normal weight and on one line. */
+.bookings-table tbody th {
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.bookings-table .booking-cancelled {
+  color: var(--muted);
+}
+
+.details-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem var(--space);
+  margin: var(--space) 0 calc(var(--space) * 2);
+}
+
+.details-list dt {
+  font-weight: 600;
+}
+
+.details-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the line breaks the booker typed in their message. */
+.preserve-lines {
+  white-space: pre-line;
+}

@@ -1,4 +1,4 @@
-"""Forms for the owner's availability page."""
+"""Forms for the booking pages: the owner's availability and bookings, and the booker's."""
 
 from typing import Any
 
@@ -26,6 +26,7 @@ from wtforms.validators import (
 )
 
 from career_hub.booking.models import (
+    CANCEL_REASON_MAX_LENGTH,
     COMPANY_MAX_LENGTH,
     EMAIL_MAX_LENGTH,
     HIRING_ROLE_MAX_LENGTH,
@@ -146,6 +147,18 @@ class BookingDetailsForm(SecureForm):
 
 class CancelBookingForm(SecureForm):
     """No fields: only the CSRF token, for the "Cancel this call" button."""
+
+
+class OwnerCancelForm(SecureForm):
+    """The owner cancels a call, with an optional reason for the booker."""
+
+    reason = TextAreaField(
+        "Reason (optional, included in the email to the recruiter or hiring manager)",
+        # Optional() stops the other validators when the box is left empty.
+        validators=[Optional(), Length(max=CANCEL_REASON_MAX_LENGTH)],
+        # maxlength makes the browser stop typing at the limit, too.
+        render_kw={"rows": 3, "maxlength": CANCEL_REASON_MAX_LENGTH},
+    )
 
 
 class RescheduleForm(SecureForm):

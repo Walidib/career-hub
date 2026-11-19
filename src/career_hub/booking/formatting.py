@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from career_hub.booking.models import CallMethod
+from career_hub.booking.models import Booking, BookingStatus, CallMethod, CancelledBy
 from career_hub.booking.rules import OWNER_TZ
 
 # How each method is named and explained on the booking pages.
@@ -21,6 +21,22 @@ METHOD_HINTS = {
     CallMethod.GOOGLE_MEET: "You can send the invite. The address is in your confirmation email.",
     CallMethod.TEAMS: "You can send the invite. The address is in your confirmation email.",
 }
+
+
+# Who cancelled, as the owner sees it: a role or "you", never the booker's name.
+CANCELLED_BY_LABELS = {
+    CancelledBy.BOOKER: "Cancelled by the recruiter or hiring manager",
+    CancelledBy.OWNER: "Cancelled by you",
+}
+
+
+def status_label(booking: Booking) -> str:
+    """ "Confirmed", or who cancelled the call, for the owner's pages."""
+    # `and`: only look up who cancelled when the booking is cancelled and it's
+    # recorded (the database guarantees it is, but the type allows None).
+    if booking.status is BookingStatus.CANCELLED and booking.cancelled_by:
+        return CANCELLED_BY_LABELS[booking.cancelled_by]
+    return "Confirmed"
 
 
 def in_london(moment: datetime) -> datetime:

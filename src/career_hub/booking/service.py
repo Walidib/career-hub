@@ -99,6 +99,14 @@ class CallStartedError(BookingError):
         super().__init__("This call has already started, so it can no longer be changed.")
 
 
+class CallEndedError(BookingError):
+    """The call is over, so there's nothing left for the owner to cancel."""
+
+    def __init__(self) -> None:
+        """Say so plainly."""
+        super().__init__("This call has already ended, so it can't be cancelled.")
+
+
 class RescheduleClosedError(BookingError):
     """It's too close to the call to move it."""
 
@@ -308,7 +316,12 @@ def cancel_booking(
     now: datetime,
     reason: str | None = None,
 ) -> None:
-    """Cancel a booking. The booker can't cancel once the call has started; the owner can."""
+    """Cancel a booking.
+
+    The booker can cancel until the call starts. The owner can cancel until it
+    ends (for example, a call that can't go ahead after all), with an optional
+    reason that is emailed to the booker.
+    """
     with unit_of_work(session):
         # Lock the row, so a cancel and a reschedule can't happen at the same time.
         session.refresh(booking, with_for_update=True)
@@ -316,6 +329,8 @@ def cancel_booking(
             raise AlreadyCancelledError
         if by is CancelledBy.BOOKER and (problem := cancel_problem(booking, now=now)):
             raise problem
+        if by is CancelledBy.OWNER and now >= booking.ends_at:
+            raise CallEndedError
         booking.status = BookingStatus.CANCELLED
         booking.cancelled_by = by
         booking.cancel_reason = (reason or "").strip() or None

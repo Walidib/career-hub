@@ -8,7 +8,8 @@
   <h1>Dashboard</h1>
   <p>Signed in as <strong>{{ user.email }}</strong>.</p>
   <ul>
+    <li><a href="{{ url_for('bookings.page') }}">Bookings</a>: upcoming and past calls</li>
     <li><a href="{{ url_for('availability.page') }}">Availability</a>: your weekly hours and blocked dates</li>
   </ul>
-  <p class="muted">Bookings, the job tracker and flashcards will appear here.</p>
+  <p class="muted">The job tracker and flashcards will appear here.</p>
 {% endblock %}

@@ -90,7 +90,7 @@ Epics are numbered by topic, not by the order they're done in. The plan:
   *Done when:* both emails appear in Mailpit with the right instructions for each method, and the phone number never appears on a web page.
 - [x] **CH-027 Reschedule and cancel links.** Signed links in the confirmation email that stop working when the call starts. The booker can cancel any time before the call, and reschedule up to 15 minutes before it, at most twice; the new time follows every booking rule, and the same booking is updated.
   *Done when:* tests cover valid, expired and tampered links, cancelling close to the call, and the 15-minute and two-reschedule limits.
-- [ ] **CH-028 Owner bookings page.** Upcoming and past calls with their method and status. The owner can cancel any call with an optional reason, which is emailed to the booker. Cancelled calls show who cancelled as "recruiter or hiring manager" or "you", never a name.
+- [x] **CH-028 Owner bookings page.** Upcoming and past calls with their method and status. The owner can cancel any call with an optional reason, which is emailed to the booker. Cancelled calls show who cancelled as "recruiter or hiring manager" or "you", never a name.
   *Done when:* the owner can cancel a call and the booker receives the reason.
 - [ ] **CH-029 Abuse protection.** Rate limit on the booking form, a hidden honeypot field, email validation, and a clear message when an email already has 3 upcoming bookings.
   *Done when:* tests show repeated submissions are blocked and a fourth upcoming booking for the same email is refused.

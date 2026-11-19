@@ -1,0 +1,76 @@
+{#- The owner's bookings: upcoming calls, then recent past ones (London time). -#}
+{% extends "base.html" %}
+
+{% block title %}Bookings{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{#- One table of calls. A macro is a reusable piece of template, like a function. #}
+{% macro bookings_table(bookings, caption) %}
+  {#- The wrapper scrolls sideways on narrow screens instead of the whole page. #}
+  <div class="table-scroll">
+    <table class="bookings-table">
+      <caption class="visually-hidden">{{ caption }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Length</th>
+          <th scope="col">How</th>
+          <th scope="col">Who</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for booking in bookings %}
+          {% set start = booking.starts_at | in_london %}
+          {#- A CSS class per status, so cancelled rows can be greyed out. #}
+          <tr class="booking-{{ booking.status.value }}">
+            <th scope="row">
+              <a href="{{ url_for('bookings.detail', booking_id=booking.id) }}">
+                {{- start.strftime("%a") }} {{ start.day }} {{ start.strftime("%b %Y, %H:%M") -}}
+              </a>
+              {% if booking.starts_at <= now < booking.ends_at %}<span class="badge">Now</span>{% endif %}
+            </th>
+            <td>{{ (booking.ends_at - booking.starts_at) | length_label }}</td>
+            <td>{{ method_labels[booking.method] }}</td>
+            <td>
+              {#- After the call, the booker's details are removed (docs/booking.md, section 9). #}
+              {% if booking.name %}
+                {{ booking.name }} <span class="muted">· {{ booking.company }}</span>
+              {% else %}
+                <span class="muted">Details removed</span>
+              {% endif %}
+            </td>
+            <td>{{ booking | status_label }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
+
+{% block content %}
+  <p><a href="{{ url_for('owner.dashboard') }}">← Dashboard</a></p>
+  <h1>Bookings</h1>
+  <p class="muted">All times are London time. Open a call to see the booker's details or cancel it.</p>
+
+  <section class="home-section" aria-labelledby="upcoming-heading">
+    <h2 id="upcoming-heading">Upcoming</h2>
+    {% if upcoming %}
+      {{ bookings_table(upcoming, "Upcoming calls") }}
+    {% else %}
+      <p class="muted">No upcoming calls.</p>
+    {% endif %}
+  </section>
+
+  <section class="home-section" aria-labelledby="past-heading">
+    <h2 id="past-heading">Past</h2>
+    {% if past %}
+      {{ bookings_table(past, "Past calls") }}
+      {% if past | length == past_limit %}
+        <p class="muted">Showing the {{ past_limit }} most recent.</p>
+      {% endif %}
+    {% else %}
+      <p class="muted">No past calls yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

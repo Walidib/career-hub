@@ -1,0 +1,55 @@
+{#- One call for the owner: the details, the booker, and the Cancel form. -#}
+{% extends "base.html" %}
+{% from "macros/forms.html" import field %}
+
+{% block title %}Call{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  {% set start = booking.starts_at | in_london %}
+  <p><a href="{{ url_for('bookings.page') }}">← Bookings</a></p>
+  <section class="narrow">
+    <h1>{{ start.strftime("%A") }} {{ start.day }} {{ start.strftime("%B %Y at %H:%M") }}</h1>
+    <p class="lead">{{ length | length_label }} by {{ method_label }} (London time).</p>
+
+    {#- A description list: pairs of a term (dt) and its value (dd). #}
+    <dl class="details-list">
+      <dt>Status</dt>
+      <dd>{{ booking | status_label }}</dd>
+      {% if booking.cancel_reason %}
+        <dt>Reason</dt>
+        <dd>{{ booking.cancel_reason }}</dd>
+      {% endif %}
+      {% if booking.reschedule_count %}
+        <dt>Moved</dt>
+        <dd>{{ booking.reschedule_count }} of 2 times</dd>
+      {% endif %}
+      {% if booking.name %}
+        <dt>Name</dt>
+        <dd>{{ booking.name }}</dd>
+        <dt>Email</dt>
+        <dd><a href="mailto:{{ booking.email }}">{{ booking.email }}</a></dd>
+        <dt>Company</dt>
+        <dd>{{ booking.company }}</dd>
+        <dt>Role</dt>
+        <dd>{{ booking.hiring_role or "-" }}</dd>
+        <dt>Message</dt>
+        {#- white-space: pre-line in the CSS keeps the booker's line breaks. #}
+        <dd class="preserve-lines">{{ booking.message or "-" }}</dd>
+      {% else %}
+        <dt>Booker</dt>
+        <dd class="muted">Details removed after the call.</dd>
+      {% endif %}
+    </dl>
+
+    {% if can_cancel %}
+      <h2>Cancel this call</h2>
+      <p>The recruiter or hiring manager gets an email with your reason and a calendar update that removes the call.</p>
+      <form method="post" action="{{ url_for('bookings.cancel', booking_id=booking.id) }}" novalidate>
+        {{ form.csrf_token }}
+        {{ field(form.reason) }}
+        <button type="submit" class="button button-danger">Cancel this call</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

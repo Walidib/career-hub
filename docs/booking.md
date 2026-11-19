@@ -70,7 +70,7 @@ harvested in bulk.
 | --- | --- |
 | Booker cancels | **Any time before the call starts**, from the link in their confirmation email |
 | Booker reschedules | Up to **15 minutes before** the call, at most **2 times** per booking. The new time follows every rule above, including the 2-hour notice |
-| Owner cancels | Any time, from the owner's bookings page, with an optional reason that is emailed to the booker |
+| Owner cancels | Any time until the call ends, from the owner's bookings page, with an optional reason that is emailed to the booker |
 
 The manage link in the email is signed, so it can't be guessed or edited, and
 it stops working once the call has started.
@@ -105,6 +105,22 @@ A reschedule changes the existing booking's time and adds one to its
   or remove the existing entry instead of adding a new one.
 - Every booked and moved email includes the manage link; the confirmation page
   links to it too.
+
+### The owner's bookings pages
+
+- `/owner/bookings/` (linked from the dashboard) lists **Upcoming** calls (not
+  yet ended, so a call in progress is marked "Now") soonest first, then the 50
+  most recent **Past** calls. Each row shows the time, length, method, the
+  booker's name and company (or "Details removed" once they're gone), and the
+  status: "Confirmed", "Cancelled by the recruiter or hiring manager" or
+  "Cancelled by you".
+- `/owner/bookings/<id>` shows one call with the booker's details and, while the
+  call is confirmed and hasn't ended, a Cancel form with an optional reason (up
+  to 1,000 characters).
+- Cancelling emails the booker ("I'm sorry, but I've had to cancel our call",
+  the reason if given, and the calendar file that removes the call) and sends
+  the owner a copy for the record. If the email fails, the call stays
+  cancelled and the page says to contact the booker directly.
 
 ## 5. Blocking double bookings in the database
 
