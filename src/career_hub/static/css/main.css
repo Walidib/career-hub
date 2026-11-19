@@ -616,3 +616,92 @@ a.button {
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--border);
 }
+
+/* Booking pages */
+.booking-step {
+  margin-top: calc(var(--space) * 2);
+}
+
+.choice-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each choice (length, day, time) is a link that looks like a button. */
+.choice {
+  display: inline-block;
+  padding: 0.45rem 0.85rem;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.choice:hover,
+.choice[aria-current="true"] {
+  border-color: var(--accent);
+}
+
+.choice[aria-current="true"] {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.choice[aria-current="true"] .muted {
+  color: inherit;
+}
+
+.booking-summary {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+fieldset.field {
+  padding: 0;
+  border: 0;
+}
+
+fieldset.field legend {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.radio-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  padding: 0.35rem 0;
+}
+
+.radio-option .muted {
+  flex-basis: 100%;
+  padding-left: 1.6rem;
+  font-size: 0.9rem;
+}
+
+.field textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Radio buttons keep their natural size: the full-width rule for .field
+   inputs above is meant for text boxes. */
+.radio-option input[type="radio"] {
+  width: auto;
+  margin: 0;
+}
+
+.radio-option label {
+  font-weight: 600;
+}

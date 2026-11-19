@@ -2,13 +2,38 @@
 
 from typing import Any
 
-from wtforms import BooleanField, DateField, Form, FormField, StringField, TimeField
+from wtforms import (
+    BooleanField,
+    DateField,
+    EmailField,
+    Form,
+    FormField,
+    HiddenField,
+    RadioField,
+    StringField,
+    TextAreaField,
+    TimeField,
+)
 
 # FieldList repeats a field (here, one sub-form per weekday).
 from wtforms.fields import FieldList
-from wtforms.validators import DataRequired, Length, Optional, ValidationError
+from wtforms.validators import (
+    DataRequired,
+    Email,
+    InputRequired,
+    Length,
+    Optional,
+    ValidationError,
+)
 
-from career_hub.booking.models import REASON_MAX_LENGTH
+from career_hub.booking.models import (
+    COMPANY_MAX_LENGTH,
+    EMAIL_MAX_LENGTH,
+    HIRING_ROLE_MAX_LENGTH,
+    MESSAGE_MAX_LENGTH,
+    NAME_MAX_LENGTH,
+    REASON_MAX_LENGTH,
+)
 from career_hub.booking.rules import WEEKDAY_NAMES
 from career_hub.forms import SecureForm
 
@@ -70,3 +95,49 @@ class BlockDateForm(SecureForm):
 
 class UnblockDateForm(SecureForm):
     """No fields: only the CSRF token, for each "Remove" button."""
+
+
+class BookingDetailsForm(SecureForm):
+    """The last step: how to talk, and the booker's details.
+
+    The chosen time and length travel in hidden fields; the view checks them
+    again, so a changed hidden value can't book an unavailable time.
+    """
+
+    start = HiddenField(validators=[DataRequired()])
+    length = HiddenField(validators=[DataRequired()])
+    # The choices depend on the settings (phone, invite address), so the view
+    # sets them before validating.
+    method = RadioField(
+        "How would you like to talk?",
+        choices=[],
+        validators=[InputRequired(message="Choose how you'd like to talk.")],
+    )
+    name = StringField(
+        "Your name",
+        validators=[DataRequired(), Length(max=NAME_MAX_LENGTH)],
+        render_kw={"autocomplete": "name"},
+    )
+    email = EmailField(
+        "Email",
+        validators=[
+            DataRequired(),
+            Email(message="Enter a valid email address."),
+            Length(max=EMAIL_MAX_LENGTH),
+        ],
+        render_kw={"autocomplete": "email"},
+    )
+    company = StringField(
+        "Company",
+        validators=[DataRequired(), Length(max=COMPANY_MAX_LENGTH)],
+        render_kw={"autocomplete": "organization"},
+    )
+    hiring_role = StringField(
+        "Role you're hiring for (optional)",
+        validators=[Optional(), Length(max=HIRING_ROLE_MAX_LENGTH)],
+    )
+    message = TextAreaField(
+        "Anything I should know? (optional)",
+        validators=[Optional(), Length(max=MESSAGE_MAX_LENGTH)],
+        render_kw={"rows": 4, "maxlength": MESSAGE_MAX_LENGTH},
+    )

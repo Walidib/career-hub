@@ -161,7 +161,27 @@ Property tests (Hypothesis) generate hundreds of random weeks around both
 summer-time changes and check that every offered time follows every rule,
 and that the results match a brute-force check of every quarter hour.
 
-## 7. Data model
+## 7. The booking pages
+
+`booking/public_views.py`, under `/book/`:
+
+1. `/book/`: choose a length (15 minutes to 1 hour 30 minutes).
+2. `/book/?length=30`: choose a day; only days with free times are listed.
+3. `/book/?length=30&date=…`: choose a time.
+4. `/book/details?length=…&start=…`: choose phone, Google Meet or Teams, and
+   enter name, email, company, optional role and message. Submitting calls
+   `create_booking()`.
+5. `/book/confirmed`: the booking just made, found through the visitor's
+   session, so nobody else can see it.
+
+Every step but the last is an ordinary link, so the flow works without
+JavaScript and with the Back button. Times are written in London time inside
+`<time datetime="…">` elements; `static/js/local-times.js` relabels them in the
+visitor's own time zone when it isn't London. If a time is taken meanwhile,
+the booker is sent back to that day's times with the reason. The phone
+number and invite address never appear on these pages.
+
+## 8. Data model
 
 ### `availability_window`
 
@@ -193,7 +213,7 @@ and that the results match a brute-force check of every quarter hour.
 | `cancelled_by` | enum, optional | `booker` or `owner`; set when cancelled |
 | `cancel_reason` | text, optional | owner's reason, emailed to the booker |
 | `reschedule_count` | smallint | 0 to 2 |
-| `name`, `email`, `company` | text | personal data; required until removed after the call (section 8) |
+| `name`, `email`, `company` | text | personal data; required until removed after the call (section 9) |
 | `hiring_role`, `message` | text, optional | personal data; removed after the call |
 | `created_at` | timestamptz | |
 | `anonymised_at` | timestamptz, optional | when the personal data was removed |
@@ -214,7 +234,7 @@ Check constraints keep the data valid even if application code has a bug:
 
 Indexes on `starts_at` and `email` keep the time and per-email lookups fast.
 
-## 8. Personal data
+## 9. Personal data
 
 - **Removed 30 minutes after the call's scheduled end**, leaving room for a
   call that overruns: a scheduled job runs every 15 minutes and clears name,
@@ -229,7 +249,7 @@ Indexes on `starts_at` and `email` keep the time and per-email lookups fast.
 - A short privacy notice on the booking page says what is collected, why, and
   when it is deleted (CH-030).
 
-## 9. Out of scope for now
+## 10. Out of scope for now
 
 - Syncing with Outlook or Google Calendar (CH-051).
 - Partial-day blocks, and one-off extra windows outside the weekly hours.

@@ -80,6 +80,11 @@ class Settings:
     # Hosting platforms usually have one; 0 (the default) trusts none, which
     # is right locally, where anyone could send those headers.
     trusted_proxies: int = 0
+    # How bookers reach the owner (docs/booking.md, "How the call happens").
+    # Sent only in confirmation emails, never shown on a page. Each call method
+    # is offered only when its setting is filled in.
+    owner_phone: str | None = None  # offers "Phone"
+    invite_email: str | None = None  # offers "Google Meet" and "Microsoft Teams"
 
     # @property: read as `settings.debug`, without brackets, and always
     # derived from `environment`, so the two can't disagree.
@@ -124,6 +129,9 @@ class Settings:
             content_dir=Path(content_dir) if (content_dir := env.get("CONTENT_DIR")) else None,
             site_url=_site_url(env),
             trusted_proxies=_trusted_proxies(env),
+            # `.strip() or None`: a blank or missing value means "not configured".
+            owner_phone=env.get("OWNER_PHONE", "").strip() or None,
+            invite_email=env.get("INVITE_EMAIL", "").strip() or None,
         )
 
     def flask_config(self) -> dict[str, Any]:

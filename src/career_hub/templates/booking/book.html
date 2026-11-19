@@ -1,0 +1,74 @@
+{#- "Book a call": choose a length, then a day, then a time. Every choice is a
+    link, so this works without JavaScript; local-times.js only relabels
+    times in the visitor's own time zone. -#}
+{% extends "base.html" %}
+
+{% block title %}Book a call{% endblock %}
+{% block description %}Book a call with Walid Ibrahim: phone, Google Meet or Microsoft Teams, at a time that suits you.{% endblock %}
+
+{% block content %}
+  <h1>Book a call</h1>
+
+  {% if not bookable %}
+    <p>Booking isn't open at the moment. Please get in touch through
+      <a href="{{ url_for('pages.home') }}#contact-heading">the links on the home page</a>.</p>
+  {% else %}
+    <p class="lead">For recruiters and hiring managers. Choose how long you need, then a day and a time.</p>
+    <p class="muted" data-timezone-note>Times are shown in London time.</p>
+
+    <section class="booking-step" aria-labelledby="length-heading">
+      <h2 id="length-heading">1. How long?</h2>
+      <ul class="choice-list">
+        {% for option in lengths %}
+          {% set option_minutes = (option.total_seconds() // 60) | int %}
+          <li>
+            <a class="choice" href="{{ url_for('booking.page', length=option_minutes) }}"
+               {% if option == length %}aria-current="true"{% endif %}>{{ option | length_label }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% if length %}
+      <section class="booking-step" aria-labelledby="day-heading">
+        <h2 id="day-heading">2. Which day?</h2>
+        {% if days %}
+          <ul class="choice-list">
+            {#- .items() gives (key, value) pairs: here (day, its start times). #}
+            {% for day, times in days.items() %}
+              <li>
+                <a class="choice" href="{{ url_for('booking.page', length=minutes, date=day.isoformat()) }}"
+                   {% if day == chosen_day %}aria-current="true"{% endif %}>
+                  {{ day.strftime("%a") }} {{ day.day }} {{ day.strftime("%b") }}
+                  <span class="muted">· {{ times | length }} {{ "time" if times | length == 1 else "times" }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>There are no free times for a call this long in the next four weeks. Try a shorter call.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if chosen_day %}
+      <section class="booking-step" aria-labelledby="time-heading">
+        <h2 id="time-heading">3. What time on {{ chosen_day.strftime("%A") }} {{ chosen_day.day }} {{ chosen_day.strftime("%B") }}?</h2>
+        <ul class="choice-list">
+          {% for start in days[chosen_day] %}
+            <li>
+              <a class="choice" href="{{ url_for('booking.details', length=minutes, start=start.isoformat()) }}">
+                {#- datetime holds the exact moment; data-local tells local-times.js to relabel it. #}
+                <time datetime="{{ start.isoformat() }}" data-local="time">{{ (start | in_london).strftime("%H:%M") }}</time>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/local-times.js') }}" defer></script>
+{% endblock %}

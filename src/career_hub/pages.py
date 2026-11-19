@@ -40,11 +40,16 @@ class NavItem:
         return endpoint == self.endpoint or endpoint in self.also_current_on
 
 
-# Main navigation, in display order. The booking task adds its page here.
+# Main navigation, in display order.
 NAV_ITEMS: tuple[NavItem, ...] = (
     NavItem("pages.home", "Home"),
     NavItem("pages.cv", "CV"),
     NavItem("pages.projects", "Projects", also_current_on=frozenset({"pages.project"})),
+    NavItem(
+        "booking.page",
+        "Book a call",
+        also_current_on=frozenset({"booking.details", "booking.confirmed"}),
+    ),
 )
 
 

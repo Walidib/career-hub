@@ -1,0 +1,50 @@
+{#- The last step: how to talk and who you are. Submitting it makes the booking. -#}
+{% extends "base.html" %}
+{% from "macros/forms.html" import field %}
+
+{% block title %}Your details{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <p><a href="{{ url_for('booking.page', length=minutes, date=(start | in_london).date().isoformat()) }}">← Choose another time</a></p>
+  <h1>Your details</h1>
+
+  <p class="booking-summary">
+    {{ length | length_label }} on
+    <time datetime="{{ start.isoformat() }}" data-local="datetime">
+      {{ (start | in_london).strftime("%A") }} {{ (start | in_london).day }} {{ (start | in_london).strftime("%B at %H:%M") }}
+    </time>
+    <span class="muted" data-timezone-note>(London time)</span>
+  </p>
+
+  <form method="post" class="narrow" novalidate>
+    {{ form.csrf_token }}
+    {{ form.start }}
+    {{ form.length }}
+
+    <fieldset class="field">
+      <legend>{{ form.method.label.text }}</legend>
+      {% for option in form.method %}
+        <div class="radio-option">
+          {{ option() }} {{ option.label }}
+          <span class="muted">{{ hints[option.data] }}</span>
+        </div>
+      {% endfor %}
+      {% if form.method.errors %}
+        <ul class="field-errors">{% for error in form.method.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      {% endif %}
+    </fieldset>
+
+    {{ field(form.name, required=true) }}
+    {{ field(form.email, required=true) }}
+    {{ field(form.company, required=true) }}
+    {{ field(form.hiring_role) }}
+    {{ field(form.message) }}
+
+    <button type="submit" class="button">Book the call</button>
+  </form>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/local-times.js') }}" defer></script>
+{% endblock %}

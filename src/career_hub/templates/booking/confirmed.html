@@ -1,0 +1,30 @@
+{#- Shown right after booking. The phone number and invite address are never
+    shown here: they go only in the confirmation email (CH-026). -#}
+{% extends "base.html" %}
+
+{% block title %}Call booked{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  {% set start = booking.starts_at | in_london %}
+  <section class="narrow">
+    <h1>Your call is booked</h1>
+    <p class="lead">
+      {{ length | length_label }} by {{ method_label }} on
+      <time datetime="{{ booking.starts_at.isoformat() }}" data-local="datetime">
+        {{ start.strftime("%A") }} {{ start.day }} {{ start.strftime("%B at %H:%M") }}
+      </time>
+      <span class="muted" data-timezone-note>(London time)</span>.
+    </p>
+    <p>
+      A confirmation email is on its way to <strong>{{ booking.email }}</strong>, with
+      {% if booking.method.value == "phone" %}my phone number{% else %}the address to send your invite to{% endif %}
+      and links to reschedule or cancel.
+    </p>
+    <p><a href="{{ url_for('pages.home') }}">Back to the home page</a></p>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/local-times.js') }}" defer></script>
+{% endblock %}

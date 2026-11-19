@@ -148,6 +148,8 @@ def settings(database_url: str) -> Settings:
         environment=Environment.TESTING,
         secret_key="test-secret",
         database_url=database_url,
+        owner_phone="+44 7700 900123",  # a reserved fictional UK number
+        invite_email="invites@example.com",
     )
 
 
