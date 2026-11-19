@@ -9,7 +9,7 @@ from wtforms import (
     Form,
     FormField,
     HiddenField,
-    RadioField,
+    SelectField,
     StringField,
     TextAreaField,
     TimeField,
@@ -20,7 +20,6 @@ from wtforms.fields import FieldList
 from wtforms.validators import (
     DataRequired,
     Email,
-    InputRequired,
     Length,
     Optional,
     ValidationError,
@@ -108,10 +107,12 @@ class BookingDetailsForm(SecureForm):
     length = HiddenField(validators=[DataRequired()])
     # The choices depend on the settings (phone, invite address), so the view
     # sets them before validating.
-    method = RadioField(
+    # A drop-down list. Its first choice is an empty placeholder, so
+    # DataRequired refuses the form until a real method is picked.
+    method = SelectField(
         "How would you like to talk?",
         choices=[],
-        validators=[InputRequired(message="Choose how you'd like to talk.")],
+        validators=[DataRequired(message="Choose how you'd like to talk.")],
     )
     name = StringField(
         "Your name",

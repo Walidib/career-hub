@@ -2,7 +2,8 @@
 //
 // The server writes every time in London time inside a <time> element whose
 // datetime attribute holds the exact moment, for example
-// <time datetime="2031-07-01T09:00:00+00:00" data-local="time">10:00</time>.
+// <time datetime="2031-07-01T09:00:00+00:00" data-local="time">10:00</time>, or an
+// <option data-datetime="…" data-local="time"> in the time list.
 // For a visitor outside the UK, this rewrites the text in their time zone.
 // Without JavaScript, the page still works and shows London time.
 "use strict";
@@ -25,12 +26,15 @@
     },
   };
 
-  document.querySelectorAll("time[data-local]").forEach((element) => {
+  // <time> elements keep the moment in their datetime attribute; <option>
+  // elements (in the time list) can't have one, so they use data-datetime.
+  document.querySelectorAll("[data-local]").forEach((element) => {
     const options = formats[element.dataset.local];
-    if (!options) {
+    const value = element.getAttribute("datetime") || element.dataset.datetime;
+    if (!options || !value) {
       return;
     }
-    const moment = new Date(element.getAttribute("datetime"));
+    const moment = new Date(value);
     // undefined: use the visitor's own language settings for the format.
     element.textContent = new Intl.DateTimeFormat(undefined, options).format(moment);
   });

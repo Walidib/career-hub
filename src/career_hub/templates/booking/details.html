@@ -22,18 +22,10 @@
     {{ form.start }}
     {{ form.length }}
 
-    <fieldset class="field">
-      <legend>{{ form.method.label.text }}</legend>
-      {% for option in form.method %}
-        <div class="radio-option">
-          {{ option() }} {{ option.label }}
-          <span class="muted">{{ hints[option.data] }}</span>
-        </div>
-      {% endfor %}
-      {% if form.method.errors %}
-        <ul class="field-errors">{% for error in form.method.errors %}<li>{{ error }}</li>{% endfor %}</ul>
-      {% endif %}
-    </fieldset>
+    {{ field(form.method, required=true) }}
+    <ul class="method-hints muted" id="method-hints">
+      {% for label, hint in hints %}<li><strong>{{ label }}:</strong> {{ hint }}</li>{% endfor %}
+    </ul>
 
     {{ field(form.name, required=true) }}
     {{ field(form.email, required=true) }}

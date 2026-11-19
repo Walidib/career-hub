@@ -1,7 +1,10 @@
 """Small helpers for showing booking times and lengths in templates."""
 
+# The standard library's calendar module lays out months as weeks of dates.
+import calendar
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from career_hub.booking.models import CallMethod
@@ -45,3 +48,41 @@ def by_london_day(times: Iterable[datetime]) -> dict[date, list[datetime]]:
     for moment in times:
         days[in_london(moment).date()].append(moment)
     return dict(days)
+
+
+# Column headings for the calendar, Monday first: (short name, full name).
+WEEKDAY_HEADINGS = tuple((day[:3], day) for day in calendar.day_name)
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarMonth:
+    """One month of the booking calendar."""
+
+    title: str  # "November 2026"
+    # Each week is 7 cells, Monday first; None is a day from another month.
+    weeks: list[list[date | None]]
+
+
+def calendar_months(first: date, last: date) -> list[CalendarMonth]:
+    """The months from `first` to `last`, laid out Monday to Sunday.
+
+    Weeks entirely before `first` or after `last` are left out, so a four-week
+    range shows about five rows rather than two full months.
+    """
+    # firstweekday=0: weeks start on Monday.
+    layout = calendar.Calendar(firstweekday=0)
+    months = []
+    year, month = first.year, first.month
+    # Tuples compare item by item, so (2026, 12) <= (2027, 1) is True.
+    while (year, month) <= (last.year, last.month):
+        weeks = []
+        # monthdatescalendar gives full weeks, including days of the
+        # neighbouring months at the edges.
+        for week in layout.monthdatescalendar(year, month):
+            if week[-1] < first or week[0] > last:
+                continue
+            weeks.append([day if day.month == month else None for day in week])
+        months.append(CalendarMonth(title=date(year, month, 1).strftime("%B %Y"), weeks=weeks))
+        # Move to the next month, rolling December over into January.
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return months

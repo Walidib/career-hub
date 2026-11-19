@@ -10,11 +10,18 @@ from datetime import UTC, date, datetime, timedelta
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from flask.typing import ResponseReturnValue
 
-from career_hub.booking.formatting import METHOD_HINTS, METHOD_LABELS, by_london_day, in_london
+from career_hub.booking.formatting import (
+    METHOD_HINTS,
+    METHOD_LABELS,
+    WEEKDAY_HEADINGS,
+    by_london_day,
+    calendar_months,
+    in_london,
+)
 from career_hub.booking.forms import BookingDetailsForm
 from career_hub.booking.models import Booking, CallMethod
-from career_hub.booking.open_times import find_open_times
-from career_hub.booking.rules import CALL_LENGTHS
+from career_hub.booking.open_times import find_open_times, london_date
+from career_hub.booking.rules import BOOKING_HORIZON, CALL_LENGTHS
 from career_hub.booking.service import (
     BookingRequest,
     DailyLimitReachedError,
@@ -104,9 +111,14 @@ def page() -> ResponseReturnValue:
         # A day with no open times (or a made-up date) goes back to the day list.
         if chosen_day not in days:
             chosen_day = None
+    now = utc_now()
     return render_template(
         "booking/book.html",
         bookable=bool(methods),
+        # The calendar covers today to the end of the booking horizon.
+        months=calendar_months(london_date(now), london_date(now + BOOKING_HORIZON)),
+        weekday_headings=WEEKDAY_HEADINGS,
+        today=london_date(now),
         lengths=CALL_LENGTHS,
         length=length,
         minutes=_minutes(length) if length else None,
@@ -120,7 +132,8 @@ def _details_form(length: timedelta, start: datetime) -> BookingDetailsForm:
     form = BookingDetailsForm.from_request(
         {"start": start.isoformat(), "length": str(_minutes(length))}
     )
-    form.method.choices = [
+    # A list of (value, label) pairs: the placeholder first, then each method.
+    form.method.choices = [("", "Choose how to talk…")] + [
         (method.value, METHOD_LABELS[method]) for method in available_methods(get_settings())
     ]
     return form
@@ -140,6 +153,11 @@ def details() -> ResponseReturnValue:
     source = request.form if request.method == "POST" else request.args
     length = _length_from(source.get("length"))
     start = _start_from(source.get("start"))
+    day = _date_from(source.get("date"))
+    if length and day and not source.get("start"):
+        # The time list was submitted without choosing: ask again on that day.
+        flash("Choose a time.", "error")
+        return redirect(url_for("booking.page", length=_minutes(length), date=day.isoformat()))
     if length is None or start is None or not available_methods(get_settings()):
         return redirect(url_for("booking.page"))
 
@@ -187,7 +205,11 @@ def _render_details(form: BookingDetailsForm, length: timedelta, start: datetime
         start=start,
         length=length,
         minutes=_minutes(length),
-        hints={method.value: hint for method, hint in METHOD_HINTS.items()},
+        # (label, hint) for each offered method, shown as notes under the list.
+        hints=[
+            (METHOD_LABELS[method], METHOD_HINTS[method])
+            for method in available_methods(get_settings())
+        ],
     )
 
 

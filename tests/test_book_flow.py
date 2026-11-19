@@ -67,10 +67,15 @@ def booking_count(session: Session) -> int:
 
 def test_book_a_call_end_to_end(client: FlaskClient, db_session: Session) -> None:
     """Choose a length, a day and a time, enter details, and see the confirmation."""
-    assert 'href="/book/?length=30"' in html(client, "/book/")
+    assert '<option value="30">30 minutes</option>' in html(client, "/book/")
     assert 'href="/book/?length=30&amp;date=2031-07-01"' in html(client, "/book/?length=30")
     times = html(client, "/book/?length=30&date=2031-07-01")
-    assert f'href="/book/details?length=30&amp;start={START.replace("+", "%2B")}"' in times
+    assert (
+        f'<option value="{START}" data-datetime="{START}" data-local="time">10:00</option>' in times
+    )
+    # Submitting the time list sends the browser to the details page.
+    assert '<form method="get" action="/book/details"' in times
+    assert html(client, DETAILS)
 
     response = client.post("/book/details", data=details_form(client))
 
@@ -105,26 +110,52 @@ def test_lengths_from_15_minutes_to_90(client: FlaskClient) -> None:
     """Every allowed length is offered, with friendly labels."""
     page = html(client, "/book/")
 
-    for label in ("15 minutes", "1 hour", "1 hour 30 minutes"):
-        assert f">{label}</a>" in page
+    assert '<option value="">Choose a length…</option>' in page
+    for minutes, label in ((15, "15 minutes"), (60, "1 hour"), (90, "1 hour 30 minutes")):
+        assert f'<option value="{minutes}">{label}</option>' in page
     assert "Which day?" not in page  # no length chosen yet
 
 
-def test_days_are_weekdays_with_their_number_of_times(client: FlaskClient) -> None:
-    """Only days with free times are listed; Saturday and Sunday aren't."""
+def test_days_are_chosen_on_a_calendar(client: FlaskClient) -> None:
+    """A month calendar: weekdays with free times are links; weekends aren't."""
     page = html(client, "/book/?length=90")
 
-    assert "Tue 1 Jul" in page
-    assert "Sat 5 Jul" not in page
-    assert "· 27 times" in page  # 10:00 to 16:30 London, every 15 minutes
+    assert "<caption>July 2031</caption>" in page
+    assert '<abbr title="Monday">Mon</abbr>' in page
+    assert 'aria-label="Tuesday 1 July, free times"' in page
+    assert 'href="/book/?length=90&amp;date=2031-07-05"' not in page  # Saturday
+    assert '<span class="calendar-day">5</span>' in page
+    assert " times</span>" not in page  # no more "· 27 times" counts
+
+
+def test_chosen_day_is_marked_on_the_calendar(client: FlaskClient) -> None:
+    """The chosen day is highlighted, and its times are listed below."""
+    page = html(client, "/book/?length=30&date=2031-07-01")
+
+    assert 'aria-current="date">1</a>' in page
+    assert "What time on Tuesday 1 July?" in page
 
 
 def test_times_show_in_london_with_machine_readable_moments(client: FlaskClient) -> None:
-    """Each time is a <time> with the exact moment, labelled in London time."""
+    """Each time option carries the exact moment, labelled in London time."""
     page = html(client, "/book/?length=30&date=2031-07-01")
 
-    assert f'<time datetime="{START}" data-local="time">10:00</time>' in page
+    assert '<option value="">Choose a time…</option>' in page
+    assert f'data-datetime="{START}" data-local="time">10:00</option>' in page
     assert 'src="/static/js/local-times.js' in page
+
+
+def test_chosen_length_stays_selected(client: FlaskClient) -> None:
+    """After "Show days", the length list still shows the chosen length."""
+    assert '<option value="45" selected>45 minutes</option>' in html(client, "/book/?length=45")
+
+
+def test_submitting_without_a_time_asks_again(client: FlaskClient) -> None:
+    """Pressing Continue without choosing a time goes back to that day, with a message."""
+    response = client.get("/book/details?length=30&date=2031-07-01&start=")
+
+    assert response.headers["Location"] == "/book/?length=30&date=2031-07-01"
+    assert "Choose a time." in html(client, "/book/?length=30&date=2031-07-01")
 
 
 @pytest.mark.parametrize(
@@ -170,8 +201,14 @@ def test_details_form_shows_the_choice_and_every_method(client: FlaskClient) -> 
     page = html(client, DETAILS)
 
     assert "30 minutes on" in page
-    for label in ("Phone call", "Google Meet", "Microsoft Teams"):
-        assert label in page
+    assert '<select id="method" name="method" required>' in page
+    assert '<option value="">Choose how to talk…</option>' in page  # first, so shown first
+    for method, label in (
+        ("phone", "Phone call"),
+        ("google_meet", "Google Meet"),
+        ("teams", "Microsoft Teams"),
+    ):
+        assert f'<option value="{method}">{label}</option>' in page
     assert 'name="csrf_token"' in page
 
 

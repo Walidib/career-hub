@@ -18,33 +18,60 @@
 
     <section class="booking-step" aria-labelledby="length-heading">
       <h2 id="length-heading">1. How long?</h2>
-      <ul class="choice-list">
-        {% for option in lengths %}
-          {% set option_minutes = (option.total_seconds() // 60) | int %}
-          <li>
-            <a class="choice" href="{{ url_for('booking.page', length=option_minutes) }}"
-               {% if option == length %}aria-current="true"{% endif %}>{{ option | length_label }}</a>
-          </li>
-        {% endfor %}
-      </ul>
+      {#- method="get" puts the choice in the address (?length=45), like a link would. #}
+      <form method="get" action="{{ url_for('booking.page') }}" class="select-row">
+        <label class="visually-hidden" for="length">Call length</label>
+        <select id="length" name="length" required>
+          <option value="">Choose a length…</option>
+          {% for option in lengths %}
+            {% set option_minutes = (option.total_seconds() // 60) | int %}
+            <option value="{{ option_minutes }}"{% if option == length %} selected{% endif %}>{{ option | length_label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="button">Show days</button>
+      </form>
     </section>
 
     {% if length %}
       <section class="booking-step" aria-labelledby="day-heading">
         <h2 id="day-heading">2. Which day?</h2>
         {% if days %}
-          <ul class="choice-list">
-            {#- .items() gives (key, value) pairs: here (day, its start times). #}
-            {% for day, times in days.items() %}
-              <li>
-                <a class="choice" href="{{ url_for('booking.page', length=minutes, date=day.isoformat()) }}"
-                   {% if day == chosen_day %}aria-current="true"{% endif %}>
-                  {{ day.strftime("%a") }} {{ day.day }} {{ day.strftime("%b") }}
-                  <span class="muted">· {{ times | length }} {{ "time" if times | length == 1 else "times" }}</span>
-                </a>
-              </li>
+          <p class="muted">Highlighted dates have free times.</p>
+          <div class="calendars">
+            {% for month in months %}
+              <table class="calendar">
+                <caption>{{ month.title }}</caption>
+                <thead>
+                  <tr>
+                    {% for short, full in weekday_headings %}
+                      <th scope="col"><abbr title="{{ full }}">{{ short }}</abbr></th>
+                    {% endfor %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for week in month.weeks %}
+                    <tr>
+                      {% for day in week %}
+                        <td>
+                          {%- if day is none -%}
+                            {#- A day from the next or previous month: left empty. -#}
+                          {%- elif day in days -%}
+                            {#- aria-current="date" marks the chosen day for screen readers. #}
+                            <a class="calendar-day calendar-open"
+                               href="{{ url_for('booking.page', length=minutes, date=day.isoformat()) }}"
+                               aria-label="{{ day.strftime('%A') }} {{ day.day }} {{ day.strftime('%B') }}, free times"
+                               {% if day == chosen_day %}aria-current="date"{% endif %}>{{ day.day }}</a>
+                          {%- else -%}
+                            <span class="calendar-day{% if day == today %} calendar-today{% endif %}">{{ day.day }}</span>
+                          {%- endif -%}
+                        </td>
+                      {% endfor %}
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
             {% endfor %}
-          </ul>
+          </div>
         {% else %}
           <p>There are no free times for a call this long in the next four weeks. Try a shorter call.</p>
         {% endif %}
@@ -54,16 +81,23 @@
     {% if chosen_day %}
       <section class="booking-step" aria-labelledby="time-heading">
         <h2 id="time-heading">3. What time on {{ chosen_day.strftime("%A") }} {{ chosen_day.day }} {{ chosen_day.strftime("%B") }}?</h2>
-        <ul class="choice-list">
-          {% for start in days[chosen_day] %}
-            <li>
-              <a class="choice" href="{{ url_for('booking.details', length=minutes, start=start.isoformat()) }}">
-                {#- datetime holds the exact moment; data-local tells local-times.js to relabel it. #}
-                <time datetime="{{ start.isoformat() }}" data-local="time">{{ (start | in_london).strftime("%H:%M") }}</time>
-              </a>
-            </li>
-          {% endfor %}
-        </ul>
+        <form method="get" action="{{ url_for('booking.details') }}" class="select-row">
+          {#- Hidden fields carry the earlier choices along with the time. #}
+          <input type="hidden" name="length" value="{{ minutes }}">
+          <input type="hidden" name="date" value="{{ chosen_day.isoformat() }}">
+          <label class="visually-hidden" for="start">Start time</label>
+          <select id="start" name="start" required>
+            <option value="">Choose a time…</option>
+            {% for start in days[chosen_day] %}
+              {#- data-datetime holds the exact moment; data-local tells local-times.js
+                  to relabel the option in the visitor's time zone. #}
+              <option value="{{ start.isoformat() }}" data-datetime="{{ start.isoformat() }}" data-local="time">
+                {{- (start | in_london).strftime("%H:%M") -}}
+              </option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="button">Continue</button>
+        </form>
       </section>
     {% endif %}
   {% endif %}

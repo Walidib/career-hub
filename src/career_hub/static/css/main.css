@@ -622,67 +622,9 @@ a.button {
   margin-top: calc(var(--space) * 2);
 }
 
-.choice-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Each choice (length, day, time) is a link that looks like a button. */
-.choice {
-  display: inline-block;
-  padding: 0.45rem 0.85rem;
-  color: var(--text);
-  text-decoration: none;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.choice:hover,
-.choice[aria-current="true"] {
-  border-color: var(--accent);
-}
-
-.choice[aria-current="true"] {
-  color: var(--accent-contrast);
-  background: var(--accent);
-}
-
-.choice[aria-current="true"] .muted {
-  color: inherit;
-}
-
 .booking-summary {
   font-size: 1.1rem;
   font-weight: 600;
-}
-
-fieldset.field {
-  padding: 0;
-  border: 0;
-}
-
-fieldset.field legend {
-  margin-bottom: 0.35rem;
-  font-weight: 600;
-}
-
-.radio-option {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.5rem;
-  padding: 0.35rem 0;
-}
-
-.radio-option .muted {
-  flex-basis: 100%;
-  padding-left: 1.6rem;
-  font-size: 0.9rem;
 }
 
 .field textarea {
@@ -695,13 +637,106 @@ fieldset.field legend {
   border-radius: var(--radius);
 }
 
-/* Radio buttons keep their natural size: the full-width rule for .field
-   inputs above is meant for text boxes. */
-.radio-option input[type="radio"] {
-  width: auto;
-  margin: 0;
+/* The call method drop-down, styled like the text boxes. */
+.field select {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
-.radio-option label {
+.method-hints {
+  margin: -0.5rem 0 var(--space);
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+
+/* Booking calendar: one table per month, side by side when there's room. */
+.calendars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 1.5);
+}
+
+.calendar {
+  border-collapse: separate;
+  border-spacing: 0.25rem;
+}
+
+.calendar caption {
+  margin-bottom: 0.35rem;
   font-weight: 600;
+  text-align: left;
+}
+
+.calendar th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.calendar abbr {
+  text-decoration: none;
+}
+
+.calendar td {
+  padding: 0;
+  text-align: center;
+}
+
+.calendar-day {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  line-height: 2.5rem;
+  border-radius: var(--radius);
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+/* Days with free times: clickable, full colour, outlined. */
+.calendar-open {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  opacity: 1;
+  line-height: calc(2.5rem - 2px);
+}
+
+.calendar-open:hover {
+  background: var(--info-bg);
+}
+
+.calendar-open[aria-current="date"] {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.calendar-today {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* A drop-down list with its button beside it (length and time). */
+.select-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: stretch;
+  max-width: 26rem;
+}
+
+.select-row select {
+  flex: 1 1 12rem;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
