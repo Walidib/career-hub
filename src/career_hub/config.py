@@ -85,6 +85,14 @@ class Settings:
     # is offered only when its setting is filled in.
     owner_phone: str | None = None  # offers "Phone"
     invite_email: str | None = None  # offers "Google Meet" and "Microsoft Teams"
+    # Outgoing email (SMTP). The defaults reach Mailpit, the development mail
+    # catcher in Docker Compose; production must set MAIL_SERVER and MAIL_FROM.
+    mail_server: str = "localhost"
+    mail_port: int = 1025
+    mail_use_tls: bool = False  # STARTTLS, as most email providers require
+    mail_username: str | None = None
+    mail_password: str | None = None
+    mail_from: str = "Walid Ibrahim <bookings@career-hub.localhost>"
 
     # @property: read as `settings.debug`, without brackets, and always
     # derived from `environment`, so the two can't disagree.
@@ -132,6 +140,7 @@ class Settings:
             # `.strip() or None`: a blank or missing value means "not configured".
             owner_phone=env.get("OWNER_PHONE", "").strip() or None,
             invite_email=env.get("INVITE_EMAIL", "").strip() or None,
+            **_mail_settings(env, environment),
         )
 
     def flask_config(self) -> dict[str, Any]:
@@ -238,6 +247,37 @@ def _trusted_proxies(env: Mapping[str, str]) -> int:
         msg = f"TRUSTED_PROXIES must be a whole number, 0 or more (got {raw!r})"
         raise ConfigError(msg)
     return int(raw)
+
+
+def _mail_settings(env: Mapping[str, str], environment: Environment) -> dict[str, Any]:
+    """Read the MAIL_* variables. Production must name its server and sender.
+
+    Returns a dict of keyword arguments for Settings; `**` in from_env()
+    unpacks it into separate arguments (mail_server=…, mail_port=…).
+    """
+    server = env.get("MAIL_SERVER", "").strip()
+    sender = env.get("MAIL_FROM", "").strip()
+    if environment is Environment.PRODUCTION and not (server and sender):
+        msg = "MAIL_SERVER and MAIL_FROM must be set in production"
+        raise ConfigError(msg)
+    port = env.get("MAIL_PORT", "1025")
+    if not port.isdigit():
+        msg = f"MAIL_PORT must be a number (got {port!r})"
+        raise ConfigError(msg)
+    # Only these words count as "yes"; anything else (including unset) is no.
+    use_tls = env.get("MAIL_USE_TLS", "").strip().lower() in {"1", "true", "yes", "on"}
+    settings: dict[str, Any] = {
+        "mail_port": int(port),
+        "mail_use_tls": use_tls,
+        "mail_username": env.get("MAIL_USERNAME") or None,
+        "mail_password": env.get("MAIL_PASSWORD") or None,
+    }
+    # Leave the defaults in place when a value isn't set.
+    if server:
+        settings["mail_server"] = server
+    if sender:
+        settings["mail_from"] = sender
+    return settings
 
 
 def _site_url(env: Mapping[str, str]) -> str | None:

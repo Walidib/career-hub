@@ -19,6 +19,8 @@ PRODUCTION_ENV = {
     "APP_ENV": "production",
     "SECRET_KEY": STRONG_KEY,
     "DATABASE_URL": PROD_DATABASE_URL,
+    "MAIL_SERVER": "smtp.example.com",
+    "MAIL_FROM": "Bookings <bookings@example.com>",
 }
 
 
@@ -157,3 +159,49 @@ def test_production_requires_database_url() -> None:
     """Production never falls back to the local database."""
     with pytest.raises(ConfigError, match="DATABASE_URL must be set"):
         Settings.from_env({"APP_ENV": "production", "SECRET_KEY": STRONG_KEY})
+
+
+def test_mail_defaults_reach_mailpit() -> None:
+    """Without MAIL_* variables, email goes to Mailpit on localhost:1025, unencrypted."""
+    settings = Settings.from_env({})
+
+    assert (settings.mail_server, settings.mail_port, settings.mail_use_tls) == (
+        "localhost",
+        1025,
+        False,
+    )
+
+
+def test_mail_settings_are_read() -> None:
+    """Provider settings, including STARTTLS and a login, come from the environment."""
+    settings = Settings.from_env(
+        {
+            "MAIL_SERVER": "smtp.example.com",
+            "MAIL_PORT": "587",
+            "MAIL_USE_TLS": "true",
+            "MAIL_USERNAME": "apikey",
+            "MAIL_PASSWORD": "secret-value",
+            "MAIL_FROM": "Bookings <bookings@example.com>",
+        }
+    )
+
+    assert settings.mail_server == "smtp.example.com"
+    assert settings.mail_port == 587
+    assert settings.mail_use_tls is True
+    assert settings.mail_username == "apikey"
+    assert settings.mail_from == "Bookings <bookings@example.com>"
+
+
+@pytest.mark.parametrize("missing", ["MAIL_SERVER", "MAIL_FROM"])
+def test_production_requires_a_mail_server_and_sender(missing: str) -> None:
+    """Production never falls back to Mailpit's address."""
+    env = {k: v for k, v in PRODUCTION_ENV.items() if k != missing}
+
+    with pytest.raises(ConfigError, match="MAIL_SERVER and MAIL_FROM must be set"):
+        Settings.from_env(env)
+
+
+def test_mail_port_must_be_a_number() -> None:
+    """A typo in MAIL_PORT is reported clearly."""
+    with pytest.raises(ConfigError, match="MAIL_PORT must be a number"):
+        Settings.from_env({"MAIL_PORT": "smtp"})

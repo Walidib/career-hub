@@ -11,6 +11,7 @@ from career_hub import (
     db,
     errors,
     health,
+    mail,
     owner,
     pages,
     security,
@@ -19,12 +20,16 @@ from career_hub import (
 from career_hub.config import SETTINGS_KEY, Settings
 
 
-def create_app(settings: Settings | None = None, database: db.Database | None = None) -> Flask:
+def create_app(
+    settings: Settings | None = None,
+    database: db.Database | None = None,
+    mailer: mail.Mailer | None = None,
+) -> Flask:
     """Create and configure the Flask app.
 
-    Settings come from environment variables and the database from the
-    settings, unless passed in. Tests pass both, so each test runs inside a
-    transaction that is rolled back afterwards.
+    Settings come from environment variables, and the database and mailer
+    from the settings, unless passed in. Tests pass all three, so each test
+    runs inside a rolled-back transaction and no email is really sent.
     """
     # Use the settings passed in, or read them from the environment.
     settings = settings or Settings.from_env()
@@ -36,6 +41,8 @@ def create_app(settings: Settings | None = None, database: db.Database | None = 
     app.extensions[SETTINGS_KEY] = settings
 
     db.init_app(app, database or db.create_database(settings.database_url))
+    # Tests pass a MemoryMailer; otherwise email goes out over SMTP.
+    mail.init_app(app, mailer or mail.SmtpMailer.from_settings(settings))
     # Load and validate the CV and projects now, so mistakes stop the app at
     # start-up (with a clear ContentError) instead of breaking a page later.
     content.init_app(app, content.load_content(settings.content_dir or content.DEFAULT_CONTENT_DIR))

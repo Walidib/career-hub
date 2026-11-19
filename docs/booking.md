@@ -181,6 +181,23 @@ visitor's own time zone when it isn't London. If a time is taken meanwhile,
 the booker is sent back to that day's times with the reason. The phone
 number and invite address never appear on these pages.
 
+### Emails
+
+After each booking (`booking/emails.py`, sent through the `Mailer` in `mail.py`):
+
+- **To the booker:** the time in London time, the length and method, the
+  instructions (for phone, the owner's number from `OWNER_PHONE`; for Google
+  Meet or Teams, a request to send an invite to `INVITE_EMAIL`) and a
+  `call.ics` calendar file. Replies go to the owner. This email is the only
+  place the phone number and invite address are ever sent.
+- **To the owner** (the owner account's email): the booker's details and
+  message. Replies go to the booker.
+
+The booking is saved before the emails are sent, so a mail failure never
+undoes it: the error is logged, and the confirmation page says the email
+couldn't be sent instead of promising it. In development, Mailpit catches
+every email at <http://localhost:8025>.
+
 ## 8. Data model
 
 ### `availability_window`

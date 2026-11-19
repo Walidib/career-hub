@@ -28,6 +28,7 @@ from career_hub.accounts.service import create_owner
 from career_hub.cli import alembic_config
 from career_hub.config import Environment, Settings
 from career_hub.db import Database
+from career_hub.mail import MemoryMailer
 
 # Read the same .env as the app (without overriding variables already set),
 # so tests use the local database credentials.
@@ -154,9 +155,15 @@ def settings(database_url: str) -> Settings:
 
 
 @pytest.fixture
-def app(settings: Settings, database: Database) -> Flask:
+def mailer() -> MemoryMailer:
+    """Collects the emails the app sends, instead of sending them."""
+    return MemoryMailer()
+
+
+@pytest.fixture
+def app(settings: Settings, database: Database, mailer: MemoryMailer) -> Flask:
     """A Flask app that uses the test settings and the test's rolled-back transaction."""
-    return create_app(settings, database=database)
+    return create_app(settings, database=database, mailer=mailer)
 
 
 @pytest.fixture

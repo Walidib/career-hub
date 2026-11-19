@@ -115,6 +115,8 @@ jobs:
             -e APP_ENV=production \
             -e SECRET_KEY="$(openssl rand -hex 32)" \
             -e DATABASE_URL=postgresql://unused:unused@localhost:5432/unused \
+            -e MAIL_SERVER=smtp.example.invalid \
+            -e MAIL_FROM=bookings@example.invalid \
             career-hub:ci
           for _ in $(seq 1 20); do
             if curl -fsS http://localhost:8000/healthz; then exit 0; fi

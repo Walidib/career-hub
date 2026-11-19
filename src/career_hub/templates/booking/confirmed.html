@@ -16,11 +16,20 @@
       </time>
       <span class="muted" data-timezone-note>(London time)</span>.
     </p>
-    <p>
-      A confirmation email is on its way to <strong>{{ booking.email }}</strong>, with
-      {% if booking.method.value == "phone" %}my phone number{% else %}the address to send your invite to{% endif %}
-      and links to reschedule or cancel.
-    </p>
+    {% if email_sent %}
+      <p>
+        A confirmation email is on its way to <strong>{{ booking.email }}</strong>, with
+        {% if booking.method.value == "phone" %}my phone number{% else %}the address to send your invite to{% endif %}
+        and a calendar file.
+      </p>
+    {% else %}
+      {#- The booking is saved, but the email failed: say so rather than promise it. #}
+      <p role="alert">
+        Your call is saved, but the confirmation email to <strong>{{ booking.email }}</strong>
+        couldn't be sent. Please get in touch through the links on
+        <a href="{{ url_for('pages.home') }}#contact-heading">the home page</a>, so I can send you the details.
+      </p>
+    {% endif %}
     <p><a href="{{ url_for('pages.home') }}">Back to the home page</a></p>
   </section>
 {% endblock %}

@@ -10,6 +10,7 @@ from datetime import UTC, date, datetime, timedelta
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from flask.typing import ResponseReturnValue
 
+from career_hub.booking.emails import send_booking_emails
 from career_hub.booking.formatting import (
     METHOD_HINTS,
     METHOD_LABELS,
@@ -33,14 +34,17 @@ from career_hub.booking.service import (
 )
 from career_hub.config import Settings, get_settings
 from career_hub.db import get_session
+from career_hub.mail import get_mailer
 from career_hub.owner import no_store
 
 bp = Blueprint("booking", __name__, url_prefix="/book")
 # Availability changes all the time, and the later steps show personal details.
 bp.after_request(no_store)
 
-# Where the confirmation page finds the booking it should show.
+# Where the confirmation page finds the booking it should show, and whether
+# its confirmation email went out.
 CONFIRMATION_KEY = "booking_confirmation"
+EMAIL_SENT_KEY = "booking_email_sent"
 DEFAULT_LENGTH = timedelta(minutes=30)
 
 
@@ -193,7 +197,10 @@ def details() -> ResponseReturnValue:
         flash(str(exc), "error")
         return _render_details(form, length, start)
 
+    # The booking is saved; now the emails. A mail failure doesn't undo it.
+    emails_sent = send_booking_emails(get_session(), get_mailer(), booking, get_settings())
     session[CONFIRMATION_KEY] = booking.id
+    session[EMAIL_SENT_KEY] = emails_sent
     return redirect(url_for("booking.confirmed"))
 
 
@@ -227,5 +234,7 @@ def confirmed() -> ResponseReturnValue:
         "booking/confirmed.html",
         booking=booking,
         method_label=METHOD_LABELS[booking.method],
+        # .get(key, True): pages from before emails were sent assume success.
+        email_sent=session.get(EMAIL_SENT_KEY, True),
         length=booking.ends_at - booking.starts_at,
     )

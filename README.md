@@ -199,6 +199,11 @@ Settings are read from environment variables into a typed `Settings` object (`sr
 | `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Where rate-limit counters are kept. Memory is per process; production with several workers needs shared storage such as Redis |
 | `TRUSTED_PROXIES` | `0` (default), `1` … | How many proxies in front of the app add `X-Forwarded-*` headers. Set to `1` behind a hosting platform's proxy, so rate limits see visitors' real IP addresses and HTTPS is detected |
 | `PORT`, `WEB_CONCURRENCY` | Port (default `8000`), worker count (default `2`) | Read by gunicorn; hosting platforms usually set them |
+| `OWNER_PHONE` | A phone number | Offers phone calls on the booking page. Sent only in the confirmation email, never shown on a page |
+| `INVITE_EMAIL` | An email address | Offers Google Meet and Teams; the recruiter sends the invite to this address. Sent only in the confirmation email |
+| `MAIL_SERVER`, `MAIL_PORT` | Default `localhost`, `1025` (Mailpit) | The SMTP server for booking emails. Required in production |
+| `MAIL_FROM` | `Name <address>` | The sender of booking emails. Required in production |
+| `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `true` / a login | For an email provider: STARTTLS and a login |
 | `SITE_URL` | `https://your-domain` | The public address, used for canonical links and link previews. Locally the request's address is used; set it in production |
 | `CONTENT_DIR` | A folder path | Optional. Loads `cv.yaml` and `projects/` from there instead of the package |
 | `DATABASE_URL` | PostgreSQL URL | Required in production. `postgres://` URLs are accepted. Locally it is built from the `POSTGRES_*` values in `.env` and points at the Compose database |

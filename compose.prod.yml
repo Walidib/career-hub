@@ -24,6 +24,11 @@ services:
       DATABASE_URL: postgresql://career_hub:prod-local-only@db:5432/career_hub
       RATELIMIT_STORAGE_URI: redis://redis:6379
       SITE_URL: http://localhost:8080
+      # Mailpit stands in for a real email provider; read the emails at
+      # http://localhost:8026.
+      MAIL_SERVER: mailpit
+      MAIL_PORT: "1025"
+      MAIL_FROM: Walid Ibrahim <bookings@career-hub.localhost>
       TRUSTED_PROXIES: "0"
     depends_on:
       db:
@@ -55,6 +60,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "8026:8025" # web inbox (8025 is the development stack's)
 
   redis:
     image: redis:8-alpine
