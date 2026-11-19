@@ -60,9 +60,23 @@ Phone appears on the form only when `OWNER_PHONE` is set; Google Meet and
 Teams only when `INVITE_EMAIL` is set. Both are environment variables, not
 content files, so neither is committed to Git or shown on a page.
 
-Anyone who books receives the phone number and the invite address. The rate
-limit and the three-bookings-per-email rule (CH-029) keep them from being
-harvested in bulk.
+Anyone who books receives the phone number and the invite address. The
+protections below keep them from being harvested in bulk.
+
+### Abuse protection
+
+| Protection | Rule |
+| --- | --- |
+| Submissions per visitor | At most **20 an hour and 50 a day** per IP address, counting every submission of the details form (valid or not). Viewing the form isn't counted |
+| Bookings per visitor | At most **4 bookings a day** per IP address, counting only bookings actually made. One visitor can't fill a whole day (5 calls), and a booker's 4th try with the same email still reaches the clearer message below |
+| Bookings per email | At most **3 upcoming** (see the table above): "You already have 3 upcoming calls booked with this email address. Cancel or wait for one of them before booking another." |
+| Honeypot | A field called `website`, moved off-screen and hidden from screen readers and the keyboard. People leave it empty; bots that fill in every field get "Your booking couldn't be sent. Please try again.", nothing is booked or emailed, and a warning is logged |
+| Email | Checked by `email-validator` (no DNS lookup), with spaces trimmed and the address lower-cased, so the same address can't be typed differently to get round the limit |
+
+Over a limit, the visitor gets the 429 "Too many attempts" page with a
+`Retry-After` header. The counts live in `RATELIMIT_STORAGE_URI` (Redis in
+production, shared by every worker), and the visitor's real IP address comes
+from `X-Forwarded-For` only when `TRUSTED_PROXIES` is set.
 
 ## 4. Changing and cancelling
 

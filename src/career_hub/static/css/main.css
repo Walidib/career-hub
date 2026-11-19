@@ -797,3 +797,13 @@ a.button {
 .preserve-lines {
   white-space: pre-line;
 }
+
+/* The booking form's honeypot field: moved off-screen rather than display: none,
+   because some bots skip fields that are plainly hidden. */
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

@@ -37,6 +37,16 @@ from career_hub.booking.models import (
 from career_hub.booking.rules import WEEKDAY_NAMES
 from career_hub.forms import SecureForm
 
+
+def strip_spaces(value: str | None) -> str | None:
+    """Remove spaces at both ends, so a pasted " ada@example.com " is accepted.
+
+    Used as a WTForms filter: filters run on the submitted value before the
+    validators see it. The value is None when the field wasn't submitted.
+    """
+    return value.strip() if value else value
+
+
 # Browsers show <input type="time"> with this step in seconds: 900 = 15 minutes.
 QUARTER_HOUR_STEP = {"step": 900}
 
@@ -117,11 +127,14 @@ class BookingDetailsForm(SecureForm):
     )
     name = StringField(
         "Your name",
+        # filters=[...]: clean the value before validating (see strip_spaces).
+        filters=[strip_spaces],
         validators=[DataRequired(), Length(max=NAME_MAX_LENGTH)],
         render_kw={"autocomplete": "name"},
     )
     email = EmailField(
         "Email",
+        filters=[strip_spaces],
         validators=[
             DataRequired(),
             Email(message="Enter a valid email address."),
@@ -131,17 +144,29 @@ class BookingDetailsForm(SecureForm):
     )
     company = StringField(
         "Company",
+        filters=[strip_spaces],
         validators=[DataRequired(), Length(max=COMPANY_MAX_LENGTH)],
         render_kw={"autocomplete": "organization"},
     )
     hiring_role = StringField(
         "Role you're hiring for (optional)",
+        filters=[strip_spaces],
         validators=[Optional(), Length(max=HIRING_ROLE_MAX_LENGTH)],
     )
     message = TextAreaField(
         "Anything I should know? (optional)",
         validators=[Optional(), Length(max=MESSAGE_MAX_LENGTH)],
         render_kw={"rows": 4, "maxlength": MESSAGE_MAX_LENGTH},
+    )
+    # The honeypot: a field people never see (it's moved off-screen), so it's
+    # always empty when a person submits the form. Spam bots fill in every
+    # field they find, especially one called "website". The view refuses the
+    # form when it has a value. tabindex=-1 keeps keyboard users out of it, and
+    # autocomplete="off" stops browsers from filling it in.
+    website = StringField(
+        "Leave this empty",
+        validators=[Optional()],
+        render_kw={"tabindex": "-1", "autocomplete": "off"},
     )
 
 

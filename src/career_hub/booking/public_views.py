@@ -6,9 +6,21 @@ Only the last step is a form (POST), protected by a CSRF token.
 """
 
 from datetime import UTC, date, datetime, timedelta
+from http import HTTPStatus
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from flask.typing import ResponseReturnValue
+from werkzeug.wrappers import Response
 
 from career_hub.booking.emails import send_booking_emails
 from career_hub.booking.formatting import (
@@ -36,6 +48,7 @@ from career_hub.config import Settings, get_settings
 from career_hub.db import get_session
 from career_hub.mail import get_mailer
 from career_hub.owner import no_store
+from career_hub.security import limiter
 
 bp = Blueprint("booking", __name__, url_prefix="/book")
 # Availability changes all the time, and the later steps show personal details.
@@ -46,6 +59,17 @@ bp.after_request(no_store)
 CONFIRMATION_KEY = "booking_confirmation"
 EMAIL_SENT_KEY = "booking_email_sent"
 DEFAULT_LENGTH = timedelta(minutes=30)
+
+# Rate limits on the booking form, per IP address (docs/booking.md, section 3).
+# Every submission counts towards the first, so a script can't hammer the
+# form; typing mistakes and a time taken meanwhile still leave plenty of room.
+SUBMISSION_LIMITS = "20 per hour; 50 per day"
+# Only bookings actually made count towards the second, so one visitor can't
+# fill a whole day (5 calls) or book under many made-up addresses. It's 4,
+# not 3, so a booker's 4th try with the same email reaches the clearer
+# "you already have 3 upcoming calls" message instead of this limit.
+BOOKINGS_MADE_LIMITS = "4 per day"
+HONEYPOT_REFUSED = "Your booking couldn't be sent. Please try again."
 
 
 def utc_now() -> datetime:
@@ -150,7 +174,22 @@ def _back_to_times(length: timedelta, start: datetime, message: str) -> Response
     return redirect(url_for("booking.page", length=_minutes(length), date=day))
 
 
+def _booking_made(response: Response) -> bool:
+    """True if this submission made a booking (it redirects to the confirmation page)."""
+    return response.status_code == HTTPStatus.FOUND and response.location == url_for(
+        "booking.confirmed"
+    )
+
+
+# Two @limiter.limit decorators: both limits apply, each with its own count.
+# methods=["POST"] counts submissions only, so viewing the form is free.
+# deduct_when=_booking_made counts a submission only when that function
+# returns True for its response. Once a limit is reached, Flask-Limiter
+# answers 429 Too Many Requests (the "Too many attempts" page) without
+# running the view.
 @bp.route("/details", methods=["GET", "POST"])
+@limiter.limit(SUBMISSION_LIMITS, methods=["POST"])
+@limiter.limit(BOOKINGS_MADE_LIMITS, methods=["POST"], deduct_when=_booking_made)
 def details() -> ResponseReturnValue:
     """How to talk and who you are; booking happens when this is submitted."""
     # On GET the choice is in the address; on POST it's in the hidden fields.
@@ -176,6 +215,13 @@ def details() -> ResponseReturnValue:
         if form.csrf_failed:
             flash("The form expired. Please try again.", "error")
         return _render_details(form, length, start), 400 if form.csrf_failed else 200
+    if form.website.data:
+        # The hidden honeypot field was filled in: almost certainly a bot.
+        # Book nothing, log it, and show a neutral message (no hint about why).
+        current_app.logger.warning("Booking form refused: honeypot field filled in")
+        flash(HONEYPOT_REFUSED, "error")
+        form.website.data = ""
+        return _render_details(form, length, start), 400
 
     booking_request = BookingRequest(
         starts_at=start,

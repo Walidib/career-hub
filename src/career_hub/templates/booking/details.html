@@ -33,6 +33,12 @@
     {{ field(form.hiring_role) }}
     {{ field(form.message) }}
 
+    {#- The honeypot (see BookingDetailsForm.website): off-screen, and hidden
+        from screen readers with aria-hidden, so only bots fill it in. #}
+    <div class="honeypot" aria-hidden="true">
+      {{ form.website.label }} {{ form.website }}
+    </div>
+
     <button type="submit" class="button">Book the call</button>
   </form>
 {% endblock %}
