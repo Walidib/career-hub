@@ -64,6 +64,7 @@ select = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"] # asserts, and fake secrets in test settings
 "scripts/**" = ["S603", "S607"]      # scripts call the trusted gh CLI
+"src/career_hub/migrations/versions/**" = ["E501"]  # generated SQL strings can be long
 
 [tool.mypy]
 strict = true

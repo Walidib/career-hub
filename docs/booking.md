@@ -144,21 +144,32 @@ both succeed.
 | `id` | integer | primary key |
 | `starts_at` | timestamptz | UTC; on a 15-minute boundary |
 | `ends_at` | timestamptz | `starts_at` + 15 to 90 minutes |
-| `blocked` | tstzrange | `[starts_at, ends_at + 15 minutes)`, used by the constraint |
+| `blocked` | tstzrange | `[starts_at, ends_at + 15 minutes)`, used by the exclusion constraint. Set by `Booking.set_time()`; a check constraint refuses any other value. (Not a generated column: PostgreSQL only allows immutable expressions there, and adding an interval to a `timestamptz` isn't.) |
 | `method` | enum | `phone`, `google_meet` or `teams` |
 | `status` | enum | `confirmed` or `cancelled` |
 | `cancelled_by` | enum, optional | `booker` or `owner`; set when cancelled |
 | `cancel_reason` | text, optional | owner's reason, emailed to the booker |
 | `reschedule_count` | smallint | 0 to 2 |
-| `name`, `email`, `company` | text | personal data; removed after the call (section 7) |
+| `name`, `email`, `company` | text | personal data; required until removed after the call (section 7) |
 | `hiring_role`, `message` | text, optional | personal data; removed after the call |
 | `created_at` | timestamptz | |
 | `anonymised_at` | timestamptz, optional | when the personal data was removed |
 
 Check constraints keep the data valid even if application code has a bug:
-call length between 15 and 90 minutes in 15-minute steps, `cancelled_by` set
-if and only if the status is `cancelled`, and `reschedule_count` between 0
-and 2.
+
+- call length between 15 and 90 minutes in 15-minute steps;
+- `starts_at` on a quarter hour;
+- `blocked` exactly `[starts_at, ends_at + 15 minutes)`;
+- `cancelled_by` set if and only if the status is `cancelled`, and
+  `cancel_reason` only on cancelled bookings;
+- `reschedule_count` between 0 and 2;
+- name, email and company present until `anonymised_at` is set, and every
+  personal field empty after it;
+- `method`, `status` and `cancelled_by` limited to their allowed values (stored
+  as text with a check, not PostgreSQL enum types, so adding a value later is
+  a simple migration).
+
+Indexes on `starts_at` and `email` keep the time and per-email lookups fast.
 
 ## 7. Personal data
 
