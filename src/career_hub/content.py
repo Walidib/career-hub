@@ -167,6 +167,21 @@ class Role(ContentModel):
         return self
 
 
+class PersonalProject(ContentModel):
+    """A project of my own, shown on the CV above the work experience.
+
+    Like a role, but with the technologies used and a link instead of an
+    employer. The name and highlights may use inline Markdown (**bold**).
+    """
+
+    name: NonEmpty
+    start: YearMonth
+    end: YearMonth | None = None  # leave out while it's ongoing
+    stack: str | None = None  # the technologies, as one line
+    url: HttpUrl | None = None  # e.g. the GitHub repository
+    highlights: list[NonEmpty] = Field(default_factory=list)
+
+
 class SkillGroup(ContentModel):
     """A named group of skills, such as "Languages"."""
 
@@ -177,21 +192,23 @@ class SkillGroup(ContentModel):
 class Certification(ContentModel):
     """A certification, earned or still being worked on."""
 
-    name: NonEmpty
-    issuer: NonEmpty
+    name: NonEmpty  # inline Markdown, so part of it can be **bold**
+    issuer: str | None = None  # leave out when the name says it all
     # Literal["a", "b"]: the value must be exactly one of these strings.
     status: Literal["earned", "in progress", "planned"]
     # ge / le: greater-or-equal / less-or-equal limits.
     year: int | None = Field(default=None, ge=1990, le=2100)
     # A page where anyone can verify it, such as a Coursera or Credly link.
     url: HttpUrl | None = None
+    details: str | None = None  # e.g. what the courses covered
 
 
 class Education(ContentModel):
-    """A qualification."""
+    """A qualification. Set start_year as well as year to show a range."""
 
-    qualification: NonEmpty
+    qualification: NonEmpty  # inline Markdown, so it can be **bold**
     institution: NonEmpty
+    start_year: int | None = Field(default=None, ge=1950, le=2100)
     year: int | None = Field(default=None, ge=1950, le=2100)
 
 
@@ -201,8 +218,13 @@ class CV(ContentModel):
     profile: Profile
     experience: list[Role] = Field(default_factory=list)
     skills: list[SkillGroup] = Field(default_factory=list)
-    certifications: list[Certification] = Field(default_factory=list)
-    education: list[Education] = Field(default_factory=list)
+    # Personal projects, under their own heading (e.g. "Python project").
+    personal_projects_heading: NonEmpty = "Projects"
+    personal_projects: list[PersonalProject] = Field(default_factory=list)
+    # One list, in the order to show it, mixing qualifications and
+    # certifications. `A | B`: each item must match one of the two models;
+    # Pydantic tells them apart by their fields (qualification vs name).
+    education_and_certifications: list[Education | Certification] = Field(default_factory=list)
     links: list[Link] = Field(default_factory=list)
 
 

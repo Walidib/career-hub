@@ -8,18 +8,18 @@
 
 profile:
   name: Walid Ibrahim
-  headline: Senior Software engineer · Python, Flask, PHP and Symfony
-  location: London, UK
+  headline: Senior Software Engineer
+  location: London
   # `>` starts a folded block: the lines below are joined into one paragraph.
   summary: >
-    Senior Software engineer with 9 years’ experience (5 as a dedicated back-end
-    engineer), building enterprise platforms for WWF and London Marathon Events.
-    Strong in object-oriented PHP, Symfony, REST APIs, payment and CRM
-    integrations, and queue-driven data pipelines. Technical lead for a team of
-    three developers on a Drupal Commerce platform built on Symfony, shipping
-    biweekly releases. 5% donation conversion uplift (A/B tested), 20% reduction
-    in page load times, WCAG score of 96. Uses Claude Code daily, with tests and
-    review as gates.
+    **Senior back-end engineer** with 9 years’ experience (5 as a dedicated
+    back-end engineer), now working in **Python**: **Microsoft Python
+    Development Professional Certificate** and a **Flask** application built with
+    strict typing, PostgreSQL, pytest and CI/CD. Built enterprise platforms for
+    WWF and London Marathon Events: REST APIs, payment and CRM integrations, and
+    queue-driven data pipelines. Technical lead for three developers. **5%
+    donation conversion uplift (A/B tested), 20% reduction in page load times,
+    WCAG score of 96.** Uses Claude Code daily, with tests and review as gates.
 
   # --- Home page -------------------------------------------------------------
   # The big statement under the name, the page's main heading.
@@ -51,6 +51,39 @@ profile:
     - Preparing for **AWS Certified Developer – Associate**.
     - Next, rebuilding this site in **Django** as a new codebase, adding sign-in, AWS flashcards, a job application tracker and more, followed by a **FastAPI** app.
 
+# The sections below follow the PDF CV, in its order: skills, the Python
+# project, work experience, then education and certifications.
+
+skills:
+  - name: Python
+    skills: [type hints (mypy --strict), OOP, decorators, generators, context managers, asyncio]
+  - name: Python frameworks
+    skills: [Flask, SQLAlchemy 2.0, Alembic, Pydantic, WTForms, Jinja2, gunicorn, Django basics]
+  - name: Testing and tooling
+    skills: [pytest, Hypothesis, coverage, ruff, uv, pre-commit, PHPUnit]
+  - name: Data and automation
+    skills: [pandas, NumPy, Matplotlib, Plotly, Scrapy, scripting and scheduled jobs]
+  - name: Back end
+    skills: [REST API design, queue-driven processing, Stripe, PayPal, direct debit, CRM pipelines]
+  # Shown joined with ", ", so "JavaScript (React); PostgreSQL" keeps the PDF's semicolon.
+  - name: Also
+    skills: [PHP 8 (Symfony), SQL, "JavaScript (React); PostgreSQL", MySQL, MariaDB, Redis]
+  - name: Cloud and delivery
+    skills: [Docker, GitHub Actions, CI/CD, AWS (Cognito), Azure, Acquia Cloud, Sentry]
+
+personal_projects_heading: Python project
+personal_projects:
+  - name: "Career hub: Flask application (personal project)"
+    start: 2026-11
+    stack: Python 3.14, Flask, SQLAlchemy, PostgreSQL, Pydantic, pytest, Docker
+    url: https://github.com/Walidib/career-hub
+    highlights:
+      - "**Built a Flask application from scratch** (app factory, blueprints) where recruiters view my CV and portfolio and book calls with me. Typed throughout and checked with **mypy --strict**; content validated by **Pydantic**."
+      - "**Prevented double bookings in the database itself:** a PostgreSQL **exclusion constraint** on each booking’s time range and **advisory locks** on daily limits stop simultaneous submissions both succeeding; a unit-of-work **context manager** turns constraint violations into clear domain errors."
+      - "**Worked out open times with a pure generator function**, tested with **Hypothesis property tests** across British Summer Time changes and against a brute-force reference."
+      - "**Secured the app:** argon2id password hashing, CSRF tokens, session-fixation protection, a strict Content Security Policy, rate limiting (Flask-Limiter, Redis) and signed reschedule and cancel links. A scheduled job removes bookers’ personal data after each call, and pages meet WCAG 2.2 AA."
+      - "**Delivered with production practices:** Alembic migrations, pytest against a real PostgreSQL database, and GitHub Actions running ruff, mypy, secret scanning, tests with a **90% coverage gate**, and a smoke test of the multi-stage Docker image served by gunicorn."
+
 # Most recent first. Dates are YYYY-MM; leave out `end` for your current role.
 experience:
   - title: Senior Back-end Developer
@@ -58,32 +91,27 @@ experience:
     location: London
     start: 2022-02
     projects:
-      - name: Commerce platform for a global charity (World Wildlife Fund), processing donations through Stripe and direct debit
+      - name: "Project: Commerce platform for a global charity (World Wildlife Fund), taking donations through Stripe and direct debit"
         highlights:
-          - "**Technical lead** for a Drupal Commerce platform built on Symfony shipping biweekly releases in Agile delivery."
-          - "**Lifted donation conversion by 5%** by redesigning the checkout around the data: analytics showed most donors were on mobile and gave a single item, so I built a standalone in-page React checkout that removed the basket for single-item gifts, and proved the gain through A/B testing."
-          - "**Designed the API architecture behind a multi-step React checkout**, covering REST contracts, data flow, error handling, authentication and session access checks for anonymous users, and unified all donation journeys into one consistent, easier-to-extend experience."
+          - "**Technical lead** for a Drupal Commerce platform built on Symfony, leading 3 developers and shipping biweekly releases in Agile delivery."
+          - "**Lifted donation conversion by 5%** by redesigning the checkout around the data: 75% of donors were on mobile and 85% gave one item, so I built an in-page React checkout without a basket, proven by A/B test."
+          - "**Designed the API architecture behind a multi-step React checkout**, covering REST contracts, error handling and access checks for anonymous users, unifying all donation journeys into one experience."
           - "**Built the payments layer** behind a common gateway interface: Stripe (including PayPal, Google Pay and Apple Pay) and direct debit flow."
-          - "**Built a resilient CRM outbound pipeline**: event subscribers create a JSON transaction when checkout completes (Symfony Serializer and name converters), sent by scheduled senders with explicit transaction states, a failure report and manual resend, and a unique external reference so resent records are recognised."
-          - "**Structured the back end on Symfony components**: REST endpoints on HttpFoundation and routing, services wired through the dependency injection container, custom validator constraints, and event subscribers that decouple checkout, payments and CRM."
+          - "**Built a resilient CRM outbound pipeline**: event subscribers serialise each completed checkout to JSON, sent by scheduled senders with explicit transaction states, failure reports and safe manual resend."
           - "**Kept releases reliable** with Sentry, structured logging and proactive monitoring, plus regression and deployment-validation checks in CI/CD."
-      - name: Data platform for London Marathon Events
+      - name: "Project: Data platform for London Marathon Events"
         highlights:
-          - "**Led technical delivery of a multi-site Drupal platform** (built on Symfony components) that consolidated three websites into **one maintainable codebase** with shared configuration, running on PostgreSQL."
-          - "**Built a participant portal on AWS Cognito single sign-on**, covering registration, secure authentication and self-service account management, with architecture and process-flow documentation."
+          - "**Led technical delivery of a multi-site platform** that consolidated three websites into **one maintainable codebase** with shared configuration, running on PostgreSQL."
+          - "**Built a participant portal on AWS Cognito single sign-on**, covering registration, secure authentication and self-service account management."
           - "Wrote **Python scripts to update Cognito users in bulk**."
-          - "**Cut page load times by 20%** with a resilient caching layer in front of REST API integrations to an Azure data warehouse, authenticated via an access token saved in the state and generated automatically on expiry, keeping requests within rate limits under heavy traffic while synchronising participant and event data in near real time."
-      - name: Product information and catalogue platform (Norton Abrasives)
+          - "**Cut page load times by 20%** with a resilient caching layer in front of REST API integrations to an Azure data warehouse with automatic token renewal, keeping within rate limits under heavy traffic while syncing participant data in near real time."
+      - name: "Project: Product information and catalogue platform (Norton Abrasives)"
         highlights:
-          - "**Replaced the existing product import with a queue-driven migration architecture** for the platform built on Symfony: the import is split into small, independently processed operations run by scheduled jobs, so it is more resilient, kept in sync automatically and repeatable, and carries less performance risk on MySQL."
-          - "**Redesigned the relationships between product parts, product designs, classifications and category taxonomies**, so related entities import in the correct order and the data stays consistent. Refactored the migration code to separate queuing, import processing, entity relationships and event handling."
-          - "**Extended a third-party PIM queue manager through Symfony service decoration** without modifying the module, keeping upgrades safe, and added a **WireMock container** with mock APIs to the Docker environment so developers could build and catch integration errors early."
-          - "**Integrated the product platform with Aprimo and Asset Bank**, importing product and asset data through a rate-limited queue worker (10 requests per second to Aprimo)."
+          - "**Replaced the product import with a queue-driven architecture** of small, independently processed operations run by scheduled jobs: resilient, repeatable and kept in sync automatically, with less load on MySQL."
+          - "**Integrated the platform with Aprimo and Asset Bank** through a rate-limited queue worker (10 requests per second), with a **WireMock container** of mock APIs in Docker so integration errors were caught early."
       - name: Engineering practices across projects
         highlights:
-          - "**Symfony in depth:** constructor-injected services behind interfaces, EventDispatcher subscribers, service decoration to extend third-party modules, and Drush commands built on Symfony Console."
-          - "**Modern PHP 8:** attributes, readonly properties and typed code, with dependencies managed via Composer."
-          - "**AI-assisted development:** daily use of Claude Code to speed up implementation, explore solutions and debug, with every change reviewed and validated through tests and engineering standards."
+          - "**Software design and AI-assisted development:** dependency injection behind interfaces, event-driven decoupling and strictly typed code, the same principles I apply in Python; daily use of Claude Code, with every change reviewed and validated through tests."
 
   - title: Back-end Developer
     organisation: Collective LDN
@@ -91,7 +119,7 @@ experience:
     start: 2021-07
     end: 2022-01
     highlights:
-      - "Part-time during MSc: delivered One Web's application using Drupal, Docker and Jenkins."
+      - "Part-time during MSc: delivered One Web’s application using Drupal, Docker and Jenkins."
 
   - title: Full Stack Developer
     organisation: Bluedrop.fr
@@ -101,59 +129,24 @@ experience:
     highlights:
       - Built PHP and Symfony back-end CMS solutions and implemented responsive design.
 
-skills:
-  - name: Languages
-    skills: [Python, JavaScript (React), PHP 8, SQL, Jinja, Twig]
-  # Django from the Microsoft Python Development specialization; the rest
-  # are used in this site.
-  - name: Python
-    skills: [Django, Flask, REST APIs, SQLAlchemy 2.0, Alembic, Pydantic, WTForms, gunicorn]
-  - name: Python tooling
-    skills: [Type hints (mypy --strict), ruff, uv, pre-commit]
-  - name: Back end and architecture
-    skills: [Symfony, REST API design, queue-driven processing, third-party integrations]
-  - name: Payments and data
-    skills: [Stripe, PayPal, direct debit, CRM and data-warehouse pipelines]
-  - name: Databases
-    skills: [PostgreSQL, MySQL, MariaDB]
-  - name: Cloud and delivery
-    skills: [Docker (Compose), Git, GitHub Actions, CI/CD and DevOps, Redis, AWS (Cognito), Acquia Cloud, Sentry]
-  - name: Testing
-    skills: [pytest, Hypothesis (property-based testing), PHPUnit (unit, kernel, functional)]
-  # From the Microsoft Python Development specialization, and this site.
-  - name: Data and automation
-    skills: [pandas, Matplotlib, Plotly, data analysis and visualisation, web scraping, scripting and automation]
-  - name: AI-assisted development
-    skills: [Generative AI, Claude Code]
-
-certifications:
-  # Six courses, including Python Programming Fundamentals, which this replaces.
-  - name: Microsoft Python Development Specialization
+# Qualifications and certifications together, in the PDF's order.
+education_and_certifications:
+  - name: "**Microsoft Python Development Professional Certificate**"
     issuer: Microsoft (Coursera)
     status: earned
     year: 2026
     url: https://www.coursera.org/account/accomplishments/specialization/Q4ZCJYYL2G37
-  - name: "Microsoft Certified: Azure Fundamentals"
-    issuer: Microsoft
-    status: earned
-  - name: "Microsoft Certified: Azure Data Fundamentals"
-    issuer: Microsoft
-    status: earned
-  - name: "Microsoft Certified: Azure AI Fundamentals"
-    issuer: Microsoft
-    status: earned
-  # Not on the PDF CV: from the Python + AWS plan.
-  - name: AWS Certified Developer – Associate (DVA-C03)
-    issuer: Amazon Web Services
-    status: planned
-
-education:
-  - qualification: MSc Data Science and Analytics (Distinction)
+    details: "six courses: Python and OOP, data analysis (pandas, Matplotlib), automation and web scraping, Flask web development and REST APIs, testing, asyncio, monitoring and Azure Functions deployment."
+  - qualification: "**MSc Data Science and Analytics (Distinction)**"
     institution: Brunel University London
+    start_year: 2020
     year: 2021
-  - qualification: BSc Computer Science
+  - qualification: "**BSc Computer Science**"
     institution: The Lebanese University, Beirut
+    start_year: 2013
     year: 2016
+  - name: "**Microsoft Certified:** Azure Fundamentals, Azure Data Fundamentals, Azure AI Fundamentals"
+    status: earned
 
 links:
   - label: LinkedIn

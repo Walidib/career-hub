@@ -1057,6 +1057,19 @@ ol.cv-list .cv-item::before {
   color: var(--muted);
 }
 
+/* The technologies and link under a personal project's name. */
+.cv-stack {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Education and certifications: a little space between entries. */
+.cv-credentials .cv-item + .cv-item {
+  margin-top: 0.6rem;
+}
+
 /* A project heading inside a CV role. */
 .cv-role-project {
   margin: 1rem 0 0;

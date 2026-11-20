@@ -34,19 +34,30 @@ experience:
 skills:
   - name: Languages
     skills: [Python, SQL]
-certifications:
+personal_projects_heading: Python project
+personal_projects:
+  - name: "Side app: a **Flask** app"
+    start: 2026-11
+    stack: Python, Flask
+    url: https://github.com/example/side-app
+    highlights: ["**Built it** from scratch"]
+education_and_certifications:
   - name: Cloud Cert
     issuer: Cloud Co
     status: in progress
-  - name: Python Cert
+  - name: "**Python Cert**"
     issuer: Py Co
     status: earned
     year: 2026
     url: https://verify.example/cert/123
-education:
-  - qualification: BSc Computing
+    details: "six courses: testing and asyncio."
+  - qualification: "**BSc Computing**"
     institution: Example University
+    start_year: 2014
     year: 2017
+  - qualification: MSc Data
+    institution: Other University
+    year: 2018
 links:
   - label: GitHub
     url: https://github.com/example
@@ -121,12 +132,47 @@ def test_current_role_shows_present(cv_html: str) -> None:
 
 
 def test_skills_certifications_and_education(cv_html: str) -> None:
-    """The remaining sections list their entries."""
+    """Skills, and one list of qualifications and certifications, written as on the PDF."""
     assert "<dd>Python, SQL</dd>" in cv_html
+    assert ">Education and certifications</h2>" in cv_html
     assert 'class="badge badge-in-progress">in progress</span>' in cv_html
-    assert "Py Co · 2026" in cv_html
-    assert "BSc Computing" in cv_html
-    assert "Example University · 2017" in cv_html
+    assert ", Py Co, 2026: six courses: testing and asyncio." in cv_html
+    # \u2013 is the en dash the PDF uses between years.
+    assert "<strong>BSc Computing</strong>, Example University, 2014 \u2013 2017" in cv_html
+    assert "MSc Data, Other University, 2018" in cv_html  # a single year without a range
+
+
+def test_education_and_certifications_keep_their_order(cv_html: str) -> None:
+    """The mixed list is shown in the order it's written in cv.yaml."""
+    order = [cv_html.index(text) for text in ("Cloud Cert", "Python Cert", "BSc", "MSc Data")]
+
+    assert order == sorted(order)
+
+
+def test_personal_projects_section(cv_html: str) -> None:
+    """A personal project has its own heading, dates, technologies, link and highlights."""
+    assert ">Python project</h2>" in cv_html
+    assert "<h3>Side app: a <strong>Flask</strong> app</h3>" in cv_html
+    assert '<time datetime="2026-11">Nov 2026</time>' in cv_html
+    assert (
+        'Python, Flask | <a href="https://github.com/example/side-app" rel="noopener">'
+        "github.com/example/side-app</a>"
+    ) in cv_html
+    assert "<li><strong>Built it</strong> from scratch</li>" in cv_html
+
+
+def test_sections_follow_the_pdf_order(cv_html: str) -> None:
+    """Profile, skills, the project, work experience, then education and certifications."""
+    headings = (
+        "Professional profile",
+        "Skills",
+        "Python project",
+        "Work Experience",
+        "Education and certifications",
+    )
+    order = [cv_html.index(f">{heading}</h2>") for heading in headings]
+
+    assert order == sorted(order)
 
 
 def test_earned_certifications_have_no_badge(cv_html: str) -> None:
@@ -144,7 +190,7 @@ def test_empty_sections_are_hidden(tmp_path: Path, database_url: str, database: 
         .get_data(as_text=True)
     )
 
-    for heading in ("Experience", "Skills", "Certifications", "Education"):
+    for heading in ("Work Experience", "Skills", "Projects", "Education and certifications"):
         assert f">{heading}</h2>" not in html
     assert "<h1>Ada Example</h1>" in html
 
@@ -189,7 +235,8 @@ def test_highlights_render_inline_markdown_safely(cv_html: str) -> None:
 def test_certification_links_to_its_verification_page(cv_html: str) -> None:
     """A certification with a url links its name there; one without stays plain text."""
     assert (
-        '<strong><a href="https://verify.example/cert/123" rel="noopener">Python Cert</a></strong>'
+        '<a href="https://verify.example/cert/123" rel="noopener"><strong>Python Cert</strong></a>'
         in cv_html
     )
-    assert "<strong>Cloud Cert</strong>" in cv_html
+    assert "Cloud Cert, Cloud Co" in cv_html
+    assert 'href="https://verify.example/cert/123" rel="noopener">Cloud' not in cv_html

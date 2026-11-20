@@ -31,7 +31,7 @@
     </header>
 
     <section aria-labelledby="summary-heading">
-      <h2 id="summary-heading" class="visually-hidden">Summary</h2>
+      <h2 id="summary-heading">Professional profile</h2>
       {#- The summary is Markdown; the filter returns safe HTML (raw HTML is disabled). #}
       {{ profile.summary | markdown }}
     </section>
@@ -51,9 +51,48 @@
       </section>
     {% endif %}
 
+    {% if cv.personal_projects %}
+      <section aria-labelledby="personal-projects-heading">
+        <h2 id="personal-projects-heading">{{ cv.personal_projects_heading }}</h2>
+        <ol class="cv-list">
+          {% for project in cv.personal_projects %}
+            <li class="cv-item">
+              <div class="cv-item-head">
+                <h3>{{ project.name | markdown_inline }}</h3>
+                <p class="cv-dates">
+                  <time datetime="{{ project.start }}">{{ project.start | month_year }}</time>
+                  –
+                  {% if project.end %}
+                    <time datetime="{{ project.end }}">{{ project.end | month_year }}</time>
+                  {% else %}
+                    present
+                  {% endif %}
+                </p>
+              </div>
+              {% if project.stack or project.url %}
+                <p class="cv-stack">
+                  {{- project.stack or "" -}}
+                  {%- if project.stack and project.url %} | {% endif -%}
+                  {#- The link text is the address without "https://", as on the PDF. #}
+                  {%- if project.url -%}
+                    <a href="{{ project.url }}" rel="noopener">{{ project.url | string | replace("https://", "") }}</a>
+                  {%- endif -%}
+                </p>
+              {% endif %}
+              {% if project.highlights %}
+                <ul>
+                  {% for highlight in project.highlights %}<li>{{ highlight | markdown_inline }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+
     {% if cv.experience %}
       <section aria-labelledby="experience-heading">
-        <h2 id="experience-heading">Experience</h2>
+        <h2 id="experience-heading">Work Experience</h2>
         <ol class="cv-list">
           {% for role in cv.experience %}
             <li class="cv-item">
@@ -90,37 +129,32 @@
       </section>
     {% endif %}
 
-    {% if cv.certifications %}
-      <section aria-labelledby="certifications-heading">
-        <h2 id="certifications-heading">Certifications</h2>
-        <ul class="cv-list">
-          {% for cert in cv.certifications %}
-            <li class="cv-item">
-              {#- Link the name to the verification page, when there is one. #}
-              {% if cert.url %}
-                <strong><a href="{{ cert.url }}" rel="noopener">{{ cert.name }}</a></strong>
-              {% else %}
-                <strong>{{ cert.name }}</strong>
-              {% endif %}
-              <span class="muted">· {{ cert.issuer }}{% if cert.year %} · {{ cert.year }}{% endif %}</span>
-              {#- replace(" ", "-") turns "in progress" into "in-progress" for the CSS class. #}
-              {% if cert.status != "earned" %}
-                <span class="badge badge-{{ cert.status | replace(' ', '-') }}">{{ cert.status }}</span>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-      </section>
-    {% endif %}
-
-    {% if cv.education %}
+    {% if cv.education_and_certifications %}
       <section aria-labelledby="education-heading">
-        <h2 id="education-heading">Education</h2>
-        <ul class="cv-list">
-          {% for item in cv.education %}
+        <h2 id="education-heading">Education and certifications</h2>
+        <ul class="cv-list cv-credentials">
+          {% for item in cv.education_and_certifications %}
             <li class="cv-item">
-              <strong>{{ item.qualification }}</strong>
-              <span class="muted">· {{ item.institution }}{% if item.year %} · {{ item.year }}{% endif %}</span>
+              {#- Two kinds of item share this list. `is defined` asks whether
+                  the item has that field: only qualifications have one. #}
+              {% if item.qualification is defined %}
+                {{ item.qualification | markdown_inline }}, {{ item.institution }}
+                {%- if item.year %}, {% if item.start_year %}{{ item.start_year }} – {% endif %}{{ item.year }}{% endif %}
+              {% else %}
+                {#- Link the name to the verification page, when there is one. #}
+                {% if item.url %}
+                  <a href="{{ item.url }}" rel="noopener">{{ item.name | markdown_inline }}</a>
+                {%- else %}
+                  {{ item.name | markdown_inline }}
+                {%- endif %}
+                {%- if item.issuer %}, {{ item.issuer }}{% endif %}
+                {%- if item.year %}, {{ item.year }}{% endif %}
+                {%- if item.details %}: {{ item.details }}{% endif %}
+                {#- replace(" ", "-") turns "in progress" into "in-progress" for the CSS class. #}
+                {% if item.status != "earned" %}
+                  <span class="badge badge-{{ item.status | replace(' ', '-') }}">{{ item.status }}</span>
+                {% endif %}
+              {% endif %}
             </li>
           {% endfor %}
         </ul>
