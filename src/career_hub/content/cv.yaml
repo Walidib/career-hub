@@ -12,12 +12,14 @@ profile:
   location: London, UK
   # `>` starts a folded block: the lines below are joined into one paragraph.
   summary: >
-    **Senior software engineer** with 9 years' experience (5 as a dedicated
-    back-end engineer), building enterprise platforms.
-    Strong in object-oriented Python and PHP, Flask, Symfony, REST APIs, payment
-    and CRM integrations, and queue-driven data pipelines. Technical lead on a Drupal Commerce platform built on Symfony,
-    shipping biweekly releases. Uses Claude Code
-    daily, with tests and review as gates.
+    Senior Software engineer with 9 years’ experience (5 as a dedicated back-end
+    engineer), building enterprise platforms for WWF and London Marathon Events.
+    Strong in object-oriented PHP, Symfony, REST APIs, payment and CRM
+    integrations, and queue-driven data pipelines. Technical lead for a team of
+    three developers on a Drupal Commerce platform built on Symfony, shipping
+    biweekly releases. 5% donation conversion uplift (A/B tested), 20% reduction
+    in page load times, WCAG score of 96. Uses Claude Code daily, with tests and
+    review as gates.
 
   # --- Home page -------------------------------------------------------------
   # The line under "Hi, I'm Walid." (the CV page keeps `headline` above).
@@ -56,7 +58,7 @@ experience:
       - name: Commerce platform for a global charity (World Wildlife Fund), processing donations through Stripe and direct debit
         highlights:
           - "**Technical lead** for a Drupal Commerce platform built on Symfony shipping biweekly releases in Agile delivery."
-          - "**Lifted donation conversion** by redesigning the checkout around the data: analytics showed majority of donors were on mobile and donated a single item, so I built a standalone in-page React checkout that removed the basket for single-item gifts, and proved the gain through A/B testing."
+          - "**Lifted donation conversion by 5%** by redesigning the checkout around the data: analytics showed most donors were on mobile and gave a single item, so I built a standalone in-page React checkout that removed the basket for single-item gifts, and proved the gain through A/B testing."
           - "**Designed the API architecture behind a multi-step React checkout**, covering REST contracts, data flow, error handling, authentication and session access checks for anonymous users, and unified all donation journeys into one consistent, easier-to-extend experience."
           - "**Built the payments layer** behind a common gateway interface: Stripe (including PayPal, Google Pay and Apple Pay) and direct debit flow."
           - "**Built a resilient CRM outbound pipeline**: event subscribers create a JSON transaction when checkout completes (Symfony Serializer and name converters), sent by scheduled senders with explicit transaction states, a failure report and manual resend, and a unique external reference so resent records are recognised."
@@ -67,7 +69,7 @@ experience:
           - "**Led technical delivery of a multi-site Drupal platform** (built on Symfony components) that consolidated three websites into **one maintainable codebase** with shared configuration, running on PostgreSQL."
           - "**Built a participant portal on AWS Cognito single sign-on**, covering registration, secure authentication and self-service account management, with architecture and process-flow documentation."
           - "Wrote **Python scripts to update Cognito users in bulk**."
-          - "**Cut page load times with a resilient caching layer in front of REST API integrations to an Azure data warehouse, authenticated via an access token saved in the state and generated automatically on expiry, keeping requests within rate limits under heavy traffic while synchronising participant and event data in near real time."
+          - "**Cut page load times by 20%** with a resilient caching layer in front of REST API integrations to an Azure data warehouse, authenticated via an access token saved in the state and generated automatically on expiry, keeping requests within rate limits under heavy traffic while synchronising participant and event data in near real time."
       - name: Product information and catalogue platform (Norton Abrasives)
         highlights:
           - "**Replaced the existing product import with a queue-driven migration architecture** for the platform built on Symfony: the import is split into small, independently processed operations run by scheduled jobs, so it is more resilient, kept in sync automatically and repeatable, and carries less performance risk on MySQL."
@@ -99,8 +101,12 @@ experience:
 skills:
   - name: Languages
     skills: [Python, JavaScript (React), PHP 8, SQL, Jinja, Twig]
+  # Django from the Microsoft Python Development specialization; the rest
+  # are used in this site.
   - name: Python
-    skills: [Flask, REST APIs, SQLAlchemy, Alembic, Pydantic, pytest, mypy]
+    skills: [Django, Flask, REST APIs, SQLAlchemy 2.0, Alembic, Pydantic, WTForms, gunicorn]
+  - name: Python tooling
+    skills: [Type hints (mypy --strict), ruff, uv, pre-commit]
   - name: Back end and architecture
     skills: [Symfony, REST API design, queue-driven processing, third-party integrations]
   - name: Payments and data
@@ -108,9 +114,9 @@ skills:
   - name: Databases
     skills: [PostgreSQL, MySQL, MariaDB]
   - name: Cloud and delivery
-    skills: [Docker, Git, CI/CD and DevOps, AWS (Cognito), Acquia Cloud, Sentry]
+    skills: [Docker (Compose), Git, GitHub Actions, CI/CD and DevOps, Redis, AWS (Cognito), Acquia Cloud, Sentry]
   - name: Testing
-    skills: [PHPUnit (unit, kernel, functional)]
+    skills: [pytest, Hypothesis (property-based testing), PHPUnit (unit, kernel, functional)]
   # From the Microsoft Python Development specialization, and this site.
   - name: Data and automation
     skills: [pandas, Matplotlib, Plotly, data analysis and visualisation, web scraping, scripting and automation]

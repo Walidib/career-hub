@@ -19,18 +19,18 @@
 
     <section class="booking-step" aria-labelledby="length-heading">
       <h2 id="length-heading">1. How long?</h2>
-      {#- method="get" puts the choice in the address (?length=45), like a link would. #}
-      <form method="get" action="{{ url_for('booking.page') }}" class="select-row">
-        <label class="visually-hidden" for="length">Call length</label>
-        <select id="length" name="length" required>
-          <option value="">Choose a length…</option>
-          {% for option in lengths %}
-            {% set option_minutes = (option.total_seconds() // 60) | int %}
-            <option value="{{ option_minutes }}"{% if option == length %} selected{% endif %}>{{ option | length_label }}</option>
-          {% endfor %}
-        </select>
-        <button type="submit" class="button">Show days</button>
-      </form>
+      {#- Each length is a link styled as a button: one click shows the days.
+          aria-current marks the chosen one for screen readers, and the CSS
+          fills it with the accent colour. #}
+      <ul class="choice-list" aria-labelledby="length-heading">
+        {% for option in lengths %}
+          {% set option_minutes = (option.total_seconds() // 60) | int %}
+          <li>
+            <a class="choice" href="{{ url_for('booking.page', length=option_minutes) }}"
+               {%- if option == length %} aria-current="true"{% endif %}>{{ option | length_label }}</a>
+          </li>
+        {% endfor %}
+      </ul>
     </section>
 
     {% if length %}
@@ -49,23 +49,18 @@
     {% if chosen_day %}
       <section class="booking-step" aria-labelledby="time-heading">
         <h2 id="time-heading">3. What time on {{ chosen_day.strftime("%A") }} {{ chosen_day.day }} {{ chosen_day.strftime("%B") }}?</h2>
-        <form method="get" action="{{ url_for('booking.details') }}" class="select-row">
-          {#- Hidden fields carry the earlier choices along with the time. #}
-          <input type="hidden" name="length" value="{{ minutes }}">
-          <input type="hidden" name="date" value="{{ chosen_day.isoformat() }}">
-          <label class="visually-hidden" for="start">Start time</label>
-          <select id="start" name="start" required>
-            <option value="">Choose a time…</option>
-            {% for start in days[chosen_day] %}
-              {#- data-datetime holds the exact moment; data-local tells local-times.js
-                  to relabel the option in the visitor's time zone. #}
-              <option value="{{ start.isoformat() }}" data-datetime="{{ start.isoformat() }}" data-local="time">
-                {{- (start | in_london).strftime("%H:%M") -}}
-              </option>
-            {% endfor %}
-          </select>
-          <button type="submit" class="button">Continue</button>
-        </form>
+        {#- Each time links straight to the details step. #}
+        <ul class="choice-list" aria-labelledby="time-heading">
+          {% for start in days[chosen_day] %}
+            <li>
+              <a class="choice" href="{{ url_for('booking.details', length=minutes, start=start.isoformat()) }}">
+                {#- datetime holds the exact moment; data-local tells local-times.js
+                    to relabel it in the visitor's time zone. #}
+                <time datetime="{{ start.isoformat() }}" data-local="time">{{ (start | in_london).strftime("%H:%M") }}</time>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
       </section>
     {% endif %}
   {% endif %}

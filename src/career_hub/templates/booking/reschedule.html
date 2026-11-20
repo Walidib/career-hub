@@ -1,4 +1,4 @@
-{#- Move a call: the same calendar and time list as booking, keeping the call's length. -#}
+{#- Move a call: the same calendar as booking, then the day's times as radio buttons. -#}
 {% extends "base.html" %}
 {% import "macros/booking.html" as booking_macros %}
 
@@ -31,18 +31,26 @@
   {% if chosen_day %}
     <section class="booking-step" aria-labelledby="time-heading">
       <h2 id="time-heading">2. What time on {{ chosen_day.strftime("%A") }} {{ chosen_day.day }} {{ chosen_day.strftime("%B") }}?</h2>
-      <form method="post" action="{{ url_for('manage.reschedule', token=token) }}" class="select-row">
+      {#- Moving a call changes it, so this is a form (POST) with real radio
+          buttons, styled like the booking page's choices, and a button to confirm. #}
+      <form method="post" action="{{ url_for('manage.reschedule', token=token) }}">
         {{ form.csrf_token }}
         <input type="hidden" name="date" value="{{ chosen_day.isoformat() }}">
-        <label class="visually-hidden" for="start">New start time</label>
-        <select id="start" name="start" required>
-          <option value="">Choose a time…</option>
-          {% for start in days[chosen_day] %}
-            <option value="{{ start.isoformat() }}" data-datetime="{{ start.isoformat() }}" data-local="time">
-              {{- (start | in_london).strftime("%H:%M") -}}
-            </option>
-          {% endfor %}
-        </select>
+        {#- A fieldset groups the radios; its legend names the group for screen readers. #}
+        <fieldset class="choice-fieldset">
+          <legend class="visually-hidden">New start time</legend>
+          <ul class="choice-list">
+            {% for start in days[chosen_day] %}
+              <li>
+                {#- The label wraps the radio, so clicking the time selects it. #}
+                <label class="choice">
+                  <input type="radio" name="start" value="{{ start.isoformat() }}" required>
+                  <time datetime="{{ start.isoformat() }}" data-local="time">{{ (start | in_london).strftime("%H:%M") }}</time>
+                </label>
+              </li>
+            {% endfor %}
+          </ul>
+        </fieldset>
         <button type="submit" class="button">Move the call</button>
       </form>
     </section>

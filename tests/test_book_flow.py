@@ -67,14 +67,11 @@ def booking_count(session: Session) -> int:
 
 def test_book_a_call_end_to_end(client: FlaskClient, db_session: Session) -> None:
     """Choose a length, a day and a time, enter details, and see the confirmation."""
-    assert '<option value="30">30 minutes</option>' in html(client, "/book/")
+    assert 'href="/book/?length=30">30 minutes</a>' in html(client, "/book/")
     assert 'href="/book/?length=30&amp;date=2031-07-01"' in html(client, "/book/?length=30")
     times = html(client, "/book/?length=30&date=2031-07-01")
-    assert (
-        f'<option value="{START}" data-datetime="{START}" data-local="time">10:00</option>' in times
-    )
-    # Submitting the time list sends the browser to the details page.
-    assert '<form method="get" action="/book/details"' in times
+    # Each time links straight to the details page (url_for writes & as &amp;).
+    assert f'href="{DETAILS.replace("&", "&amp;")}"' in times
     assert html(client, DETAILS)
 
     response = client.post("/book/details", data=details_form(client))
@@ -107,13 +104,14 @@ def test_phone_number_and_invite_address_never_appear_on_pages(client: FlaskClie
 
 
 def test_lengths_from_15_minutes_to_90(client: FlaskClient) -> None:
-    """Every allowed length is offered, with friendly labels."""
+    """Every allowed length is offered as a one-click choice, with friendly labels."""
     page = html(client, "/book/")
 
-    assert '<option value="">Choose a length…</option>' in page
     for minutes, label in ((15, "15 minutes"), (60, "1 hour"), (90, "1 hour 30 minutes")):
-        assert f'<option value="{minutes}">{label}</option>' in page
-    assert "Which day?" not in page  # no length chosen yet
+        assert f'<a class="choice" href="/book/?length={minutes}">{label}</a>' in page
+    assert "<select" not in page  # no drop-down and "Show days" button any more
+    assert 'aria-current="true"' not in page  # nothing chosen yet
+    assert "Which day?" not in page
 
 
 def test_days_are_chosen_on_a_calendar(client: FlaskClient) -> None:
@@ -137,25 +135,20 @@ def test_chosen_day_is_marked_on_the_calendar(client: FlaskClient) -> None:
 
 
 def test_times_show_in_london_with_machine_readable_moments(client: FlaskClient) -> None:
-    """Each time option carries the exact moment, labelled in London time."""
+    """Each time carries the exact moment, labelled in London time."""
     page = html(client, "/book/?length=30&date=2031-07-01")
 
-    assert '<option value="">Choose a time…</option>' in page
-    assert f'data-datetime="{START}" data-local="time">10:00</option>' in page
+    assert f'<time datetime="{START}" data-local="time">10:00</time>' in page
+    assert "<select" not in page
     assert 'src="/static/js/local-times.js' in page
 
 
-def test_chosen_length_stays_selected(client: FlaskClient) -> None:
-    """After "Show days", the length list still shows the chosen length."""
-    assert '<option value="45" selected>45 minutes</option>' in html(client, "/book/?length=45")
+def test_chosen_length_is_marked(client: FlaskClient) -> None:
+    """The chosen length is marked as current, so its radio circle is filled in."""
+    page = html(client, "/book/?length=45")
 
-
-def test_submitting_without_a_time_asks_again(client: FlaskClient) -> None:
-    """Pressing Continue without choosing a time goes back to that day, with a message."""
-    response = client.get("/book/details?length=30&date=2031-07-01&start=")
-
-    assert response.headers["Location"] == "/book/?length=30&date=2031-07-01"
-    assert "Choose a time." in html(client, "/book/?length=30&date=2031-07-01")
+    assert 'href="/book/?length=45" aria-current="true">45 minutes</a>' in page
+    assert page.count('aria-current="true"') == 1
 
 
 @pytest.mark.parametrize(

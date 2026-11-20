@@ -109,7 +109,9 @@ A reschedule changes the existing booking's time and adds one to its
   unknown booking, or one whose personal data is gone gives a 404.
 - The page shows the call and, while it's allowed, a "Choose a new time" button
   and a "Cancel this call" button. Once the call has started it only says so.
-- Rescheduling uses the same month calendar and time list as booking, keeping
+- Rescheduling uses the same month calendar as booking, then the day's times as
+  button-style choices (real radio inputs, hidden from sight) with a
+  "Move the call" button, keeping
   the call's length. The call's own time doesn't count as taken, so it can move
   to a time next to (or overlapping) where it is now.
 - Cancel and reschedule lock the booking row, so a cancel and a move sent at
@@ -223,7 +225,10 @@ and that the results match a brute-force check of every quarter hour.
    session, so nobody else can see it.
 
 Every step but the last is an ordinary link, so the flow works without
-JavaScript and with the Back button. Times are written in London time inside
+JavaScript and with the Back button. Lengths and times are links styled as
+buttons (one click moves on); the chosen length is marked with
+`aria-current` and filled with the accent colour. The day is chosen on
+a month calendar. Times are written in London time inside
 `<time datetime="…">` elements; `static/js/local-times.js` relabels them in the
 visitor's own time zone when it isn't London. If a time is taken meanwhile,
 the booker is sent back to that day's times with the reason. The phone

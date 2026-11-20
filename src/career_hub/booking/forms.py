@@ -187,8 +187,8 @@ class OwnerCancelForm(SecureForm):
 
 
 class RescheduleForm(SecureForm):
-    """The new start time, chosen from the day's time list."""
+    """The new start time, chosen from the day's radio buttons."""
 
-    # The template renders the time list itself; the view checks the value is
+    # The template renders the radio buttons itself; the view checks the value is
     # a real open time, so no list of choices is needed here.
     start = StringField("New start time", validators=[DataRequired(message="Choose a time.")])

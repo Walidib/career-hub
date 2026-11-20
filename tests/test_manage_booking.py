@@ -328,12 +328,12 @@ def test_reschedule_from_the_page(
     owner: User,
     mailer: MemoryMailer,
 ) -> None:
-    """Choose a day on the calendar and a time from the list; the call moves."""
+    """Choose a day on the calendar and a time from the radio buttons; the call moves."""
     calendar = page(client, f"{link}/reschedule")[1]
     assert 'aria-label="Wednesday 2 July, free times"' in calendar
     times = page(client, f"{link}/reschedule?date=2031-07-02")[1]
     new_start = WEDNESDAY_TEN.isoformat()
-    assert f'<option value="{new_start}"' in times
+    assert f'<input type="radio" name="start" value="{new_start}" required>' in times
 
     response = client.post(
         f"{link}/reschedule",

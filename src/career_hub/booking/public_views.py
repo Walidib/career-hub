@@ -196,11 +196,6 @@ def details() -> ResponseReturnValue:
     source = request.form if request.method == "POST" else request.args
     length = _length_from(source.get("length"))
     start = parse_start(source.get("start"))
-    day = _date_from(source.get("date"))
-    if length and day and not source.get("start"):
-        # The time list was submitted without choosing: ask again on that day.
-        flash("Choose a time.", "error")
-        return redirect(url_for("booking.page", length=_minutes(length), date=day.isoformat()))
     if length is None or start is None or not available_methods(get_settings()):
         return redirect(url_for("booking.page"))
 

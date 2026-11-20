@@ -79,10 +79,20 @@ h3 {
   padding: 0 var(--space);
 }
 
-main {
+/* The page's main area grows to push the footer down on short pages.
+   A class, not the `main` tag: main also has class="container", whose
+   `padding: 0 …` would otherwise win (a class outranks a tag name in CSS)
+   and remove this space above the footer. Both are classes, so the one
+   later in the file wins: this one. */
+.site-main {
   flex: 1;
   padding-top: calc(var(--space) * 2);
-  padding-bottom: calc(var(--space) * 3);
+  padding-bottom: calc(var(--space) * 4);
+}
+
+/* No extra gap from the last element's own bottom margin. */
+.site-main > :last-child {
+  margin-bottom: 0;
 }
 
 /* Skip link: hidden until focused with the keyboard. */
@@ -149,6 +159,16 @@ main {
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* Even space above and below the footer's text. */
+.site-footer .container {
+  padding-top: var(--space);
+  padding-bottom: var(--space);
+}
+
+.site-footer p {
+  margin: 0;
 }
 
 /* Flash messages */
@@ -723,22 +743,64 @@ a.button {
 }
 
 /* A drop-down list with its button beside it (length and time). */
-.select-row {
+/* Booking choices (lengths and times): each is a button-like box, and the
+   chosen one is filled with the accent colour. On the booking page they're
+   links (the chosen length has aria-current). On the reschedule page they're
+   labels around real radio inputs, which are hidden from sight but still
+   work with the keyboard and screen readers. */
+.choice-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  align-items: stretch;
-  max-width: 26rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.select-row select {
-  flex: 1 1 12rem;
-  padding: 0.6rem 0.75rem;
-  font: inherit;
+.choice {
+  display: inline-block;
+  padding: 0.45rem 0.85rem;
   color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+.choice:hover,
+.choice[aria-current="true"],
+/* :has() matches a label whose radio inside is checked. */
+.choice:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.choice[aria-current="true"],
+.choice:has(input:checked) {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+/* The radio itself is hidden, the same way as .visually-hidden: off-screen
+   to the eye, but still focusable and announced. */
+.choice input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Keyboard users still see which time has focus. */
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.choice-fieldset {
+  margin: 0 0 var(--space);
+  padding: 0;
+  border: 0;
 }
 
 /* A button for actions that can't be undone, such as cancelling a call. */
