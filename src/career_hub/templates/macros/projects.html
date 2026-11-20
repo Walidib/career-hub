@@ -7,6 +7,16 @@
   <span class="badge badge-{{ status | replace(' ', '-') }}">{{ status }}</span>
 {% endmacro %}
 
+{% macro project_context(meta) %}
+  {#- Whether the project was part of a job or my own: a written label,
+      so it doesn't rely on colour. #}
+  {% if meta.employer %}
+    <p class="project-context project-context-employment">Employment · {{ meta.employer }}</p>
+  {% else %}
+    <p class="project-context project-context-personal">Personal project</p>
+  {% endif %}
+{% endmacro %}
+
 {% macro project_facts(meta) %}
   <ul class="tech-list" aria-label="Technologies">
     {% for item in meta.tech %}<li>{{ item }}</li>{% endfor %}

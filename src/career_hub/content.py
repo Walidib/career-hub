@@ -213,6 +213,9 @@ class ProjectMeta(ContentModel):
     summary: NonEmpty
     status: Literal["planned", "in progress", "complete"]
     tech: list[NonEmpty] = Field(min_length=1)
+    # Who I built it for, when it was part of a job (e.g. "Catch Digital");
+    # leave it out for a personal project. Shown on the cards and the page.
+    employer: NonEmpty | None = None
     repository: HttpUrl | None = None
     demo: HttpUrl | None = None
     featured: bool = False

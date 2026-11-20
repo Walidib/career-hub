@@ -879,6 +879,34 @@ fieldset.field legend {
   margin-bottom: 0;
 }
 
+/* "Employment · Catch Digital" or "Personal project", under a project's
+   title. A small square marker in front; the words carry the meaning. */
+.project-context,
+.project-card .project-context {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: -0.15rem 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.project-context::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Personal projects get a hollow marker, employment a filled one. */
+.project-context-personal::before {
+  background: transparent;
+  border: 2px solid var(--accent);
+}
+
 /* Source and demo links sit above the stretched link, so they still work.
    `.project-card .project-links` outranks `.project-card p` (two classes
    beat a class and a tag), so this margin isn't overridden inside cards. */

@@ -14,6 +14,7 @@
     <p class="back-link"><a href="{{ url_for('pages.projects') }}"><span aria-hidden="true">← </span>All projects</a></p>
     <header>
       <h1>{{ meta.title }} {{ projects_macros.status_badge(meta.status) }}</h1>
+      {{ projects_macros.project_context(meta) }}
       <p class="lead">{{ meta.summary }}</p>
       {{ projects_macros.project_facts(meta) }}
     </header>

@@ -108,6 +108,35 @@ def test_links_appear_only_when_set(make_client: ClientFactory) -> None:
     assert "Live demo" not in plain
 
 
+def test_cards_and_pages_say_employment_or_personal(make_client: ClientFactory) -> None:
+    """A project with an employer is labelled employment work; one without, personal."""
+    work = project_file("Work", extra="employer: Acme Ltd\n")
+    client = make_client({"work.md": work, "own.md": project_file("Own")})
+
+    listing = html(client, "/projects")
+    work_page = html(client, "/projects/work")
+    own_page = html(client, "/projects/own")
+
+    employment = '<p class="project-context project-context-employment">Employment · Acme Ltd</p>'
+    personal = '<p class="project-context project-context-personal">Personal project</p>'
+    assert employment in listing
+    assert personal in listing
+    assert employment in work_page
+    assert personal in own_page
+
+
+def test_shipped_projects_are_labelled(client: FlaskClient) -> None:
+    """The real projects: this site is personal, the client work is employment."""
+    listing = html(client, "/projects")
+    home = html(client, "/")
+
+    assert listing.count("Employment · Catch Digital (now GAIN Ltd)") == 3
+    assert listing.count("Personal project") == 1
+    # The featured projects on the home page carry the same labels.
+    assert "Personal project" in home
+    assert "Employment · Catch Digital (now GAIN Ltd)" in home
+
+
 def test_empty_portfolio(tmp_path: Path, database_url: str, database: Database) -> None:
     """With no project files, the page says so instead of showing an empty list."""
     (tmp_path / "cv.yaml").write_text(

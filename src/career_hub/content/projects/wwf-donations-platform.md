@@ -1,6 +1,7 @@
 ---
 title: WWF donations platform
 summary: A Drupal Commerce platform built on Symfony that takes donations for a global charity through Stripe and direct debit. Technical lead for three developers; 5% conversion uplift, proved by A/B testing.
+employer: Catch Digital (now GAIN Ltd)
 status: complete
 tech: [PHP 8, Symfony, Drupal Commerce, React, REST APIs, Stripe, PayPal, Direct debit, Sentry]
 featured: true

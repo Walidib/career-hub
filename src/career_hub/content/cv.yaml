@@ -29,7 +29,7 @@ profile:
   # A short introduction (Markdown). [text](/path) makes a link.
   intro: >
     I'm a senior software engineer with 9 years' experience building
-    enterprise platforms: payments, CRM integrations and queue-driven data pipelines.
+    enterprise platforms: payments, CRM integrations, queue-driven data pipelines and more.
     I'm now building in Python. [This site](/projects/career-hub) is a Flask
     app, written with type hints and tested against a real PostgreSQL database.
 

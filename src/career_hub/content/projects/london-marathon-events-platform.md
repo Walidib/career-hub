@@ -1,6 +1,7 @@
 ---
 title: London Marathon Events data platform
 summary: Three websites consolidated into one multi-site Drupal platform on PostgreSQL, with a participant portal on AWS Cognito single sign-on and a caching layer that cut page load times by 20%.
+employer: Catch Digital (now GAIN Ltd)
 status: complete
 tech: [PHP, Symfony, Drupal, PostgreSQL, AWS Cognito, Python, REST APIs, Azure]
 order: 3

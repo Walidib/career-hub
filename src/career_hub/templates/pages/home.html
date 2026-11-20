@@ -58,6 +58,7 @@ Each section is hidden when its content is empty. -#}
         <a href="{{ url_for('pages.project', slug=project.slug) }}">{{ meta.title }}</a>
         {{ projects_macros.status_badge(meta.status) }}
       </h3>
+      {{ projects_macros.project_context(meta) }}
       <p>{{ meta.summary }}</p>
       {{ projects_macros.project_facts(meta) }}
     </li>

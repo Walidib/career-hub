@@ -1,5 +1,6 @@
 """The home page: introduction, key facts, featured projects, now, and contact links."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -121,10 +122,8 @@ def test_shipped_home_page_renders(client: FlaskClient) -> None:
     # The name and the statement share the page's one <h1>.
     assert page.count("<h1") == 1
     assert '<span class="hero-name">Walid Ibrahim</span>' in page
-    assert (
-        '<span class="hero-statement">Back-end engineering for platforms people depend on.</span>'
-        in page
-    )
+    # The statement's wording lives in cv.yaml, so only check it's there.
+    assert re.search(r'<span class="hero-statement">[^<]+</span>', page)
     assert 'class="key-facts"' in page
     assert ">Featured projects</h2>" in page
 

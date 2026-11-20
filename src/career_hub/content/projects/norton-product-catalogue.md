@@ -1,6 +1,7 @@
 ---
 title: Norton Abrasives product catalogue
 summary: A queue-driven product import for a Symfony-based product information platform, integrated with Aprimo and Asset Bank through a rate-limited queue worker.
+employer: Catch Digital (now GAIN Ltd)
 status: complete
 tech: [PHP, Symfony, Drupal, MySQL, Queues, Docker, WireMock, Aprimo, Asset Bank]
 order: 4
