@@ -57,6 +57,8 @@ Epics are numbered by topic, not by the order they're done in. The plan:
   *Done when:* the production Docker image runs locally with production settings.
 - [ ] **CH-049 Review content before launch.** Read every public page and content file (CV, profile, home page, project write-ups) for accuracy, private details and typos, and check each claim against the code and the PDF CV.
   *Done when:* every public page has been read in full and its content matches the CV and what the code actually does.
+- [x] **CH-053 Design refresh.** A developer-modern design built to WCAG 2.2 AA: colour tokens for light and dark mode, IBM Plex type with system fallbacks, a stronger home page, and restyled CV, project and booking pages. Automated contrast and page-structure checks. See `docs/design.md`.
+  *Done when:* every colour pair passes AA in both themes, every page passes the structure checks and works at 320px wide, and keyboard focus is always visible.
 - [ ] **CH-018 Deploy.** Pick a host (Render or Fly.io for now, AWS later), managed PostgreSQL, HTTPS.
   *Done when:* the public pages and booking are live at a public URL.
 - [ ] **CH-044 Production email.** A real email provider, with sender records (SPF, DKIM) set up for the domain.

@@ -124,6 +124,7 @@ class Profile(ContentModel):
     summary: NonEmpty  # Markdown, shown on the CV page
 
     # Shown on the home page; all optional.
+    home_statement: str | None = None  # the big line under the name; the name alone if unset
     home_headline: str | None = None  # the home page's lead line; the CV headline if unset
     intro: str | None = None  # Markdown: a short, friendly introduction
     # max_length=4: the home page shows them in one row on wide screens.

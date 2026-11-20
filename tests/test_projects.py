@@ -134,7 +134,7 @@ def test_project_page(make_client: ClientFactory) -> None:
     assert "<title>Thing · Walid Ibrahim</title>" in page
     assert '<meta name="description" content="Does a thing.">' in page
     assert '<p class="lead">Does a thing.</p>' in page
-    assert 'href="/projects">← All projects</a>' in page
+    assert 'href="/projects"><span aria-hidden="true">← </span>All projects</a>' in page
 
 
 @pytest.mark.parametrize("path", ["/projects/missing", "/projects/Thing", "/projects/"])
@@ -162,7 +162,7 @@ def test_projects_is_current_in_the_navigation(client: FlaskClient, path: str) -
     """The Projects link is marked current on the list and on each project page."""
     page = html(client, path)
 
-    assert 'href="/projects"\n                 aria-current="page">Projects</a>' in page
+    assert 'href="/projects" aria-current="page">Projects</a>' in page
 
 
 def test_shipped_projects_render(client: FlaskClient) -> None:

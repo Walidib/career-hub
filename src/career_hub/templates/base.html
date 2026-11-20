@@ -33,13 +33,16 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="{{ url_for('pages.home') }}">Walid Ibrahim</a>
+      {#- The monogram is decorative (aria-hidden): the link's name is "Walid Ibrahim". #}
+      <a class="brand" href="{{ url_for('pages.home') }}"><span class="brand-mark" aria-hidden="true">WI</span>Walid Ibrahim</a>
       <nav aria-label="Main">
         <ul class="nav-list">
           {% for item in nav_items %}
             <li>
+              {#- "Book a call" is styled as the site's main action (nav-cta). #}
               <a href="{{ url_for(item.endpoint) }}"
-                 {% if item.is_current(request.endpoint) %}aria-current="page"{% endif %}>{{ item.label }}</a>
+                 {%- if item.endpoint == "booking.page" %} class="nav-cta"{% endif %}
+                 {%- if item.is_current(request.endpoint) %} aria-current="page"{% endif %}>{{ item.label }}</a>
             </li>
           {% endfor %}
           {% if current_user %}
@@ -66,9 +69,10 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container">
+    <div class="container footer-inner">
+      <p>© {{ current_year }} Walid Ibrahim</p>
       <p>
-        © {{ current_year }} Walid Ibrahim ·
+        Built with Python and Flask, designed to WCAG 2.2 AA ·
         <a href="https://github.com/Walidib/career-hub">Source on GitHub</a>
       </p>
     </div>

@@ -4,15 +4,24 @@
 # Self: "an instance of whichever class this method is called on".
 from collections.abc import Mapping
 from datetime import timedelta
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 
 # request: the incoming HTTP request. session: the signed cookie data.
 from flask import request, session
-from wtforms import Form
+
+# Markup: a string marked as safe HTML, which is what WTForms renders fields to.
+from markupsafe import Markup
+from wtforms import Field, Form
 from wtforms.csrf.core import CSRFTokenField
 from wtforms.csrf.session import SessionCSRF
+from wtforms.meta import DefaultMeta
 
 from career_hub.config import get_settings
+
+# _typeshed only exists for type checkers, so it's imported only while mypy
+# runs (TYPE_CHECKING is False when the app actually runs).
+if TYPE_CHECKING:
+    from _typeshed import SupportsItems
 
 CSRF_TIME_LIMIT = timedelta(hours=1)
 
@@ -30,12 +39,27 @@ class SecureForm(Form):
     csrf_token: CSRFTokenField
 
     # A class inside a class: WTForms reads its options from this inner Meta class.
-    class Meta:
+    # It extends DefaultMeta (WTForms' own options) so super() reaches them.
+    class Meta(DefaultMeta):
         """WTForms options: turn on session-based CSRF tokens."""
 
         csrf = True
         csrf_class = SessionCSRF
         csrf_time_limit = CSRF_TIME_LIMIT
+
+        def render_field(self, field: Field, render_kw: SupportsItems[str, Any]) -> Markup:
+            """Render a field; the CSRF token without an id attribute.
+
+            Every form's token is a field called csrf_token, and WTForms would
+            give each one id="csrf_token". A page with several forms would then
+            repeat that id, which confuses assistive technology. The token is
+            hidden and has no label, so it doesn't need an id at all.
+            (WTForms leaves out any attribute whose value is False.)
+            """
+            if field.type == "CSRFTokenField":
+                # A new dict with the given options, plus id=False on top.
+                render_kw = {**dict(render_kw.items()), "id": False}
+            return super().render_field(field, render_kw)
 
     @classmethod
     # Returns Self, so SignInForm.from_request() is typed as a SignInForm.

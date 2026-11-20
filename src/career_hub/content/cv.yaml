@@ -8,7 +8,7 @@
 
 profile:
   name: Walid Ibrahim
-  headline: Senior back-end engineer · Python, Flask, PHP and Symfony
+  headline: Senior Software engineer · Python, Flask, PHP and Symfony
   location: London, UK
   # `>` starts a folded block: the lines below are joined into one paragraph.
   summary: >
@@ -22,11 +22,13 @@ profile:
     review as gates.
 
   # --- Home page -------------------------------------------------------------
-  # The line under "Hi, I'm Walid." (the CV page keeps `headline` above).
-  home_headline: Senior back-end engineer, now building in Python, Flask and AWS.
+  # The big statement under the name, the page's main heading.
+  home_statement: Software engineering for platforms people depend on.
+  # The line under the statement (the CV page keeps `headline` above).
+  home_headline: Senior Software engineer, now building in Python, Flask and AWS.
   # A short introduction (Markdown). [text](/path) makes a link.
   intro: >
-    I'm a senior back-end engineer with 9 years' experience building
+    I'm a senior software engineer with 9 years' experience building
     enterprise platforms: payments, CRM integrations and queue-driven data pipelines.
     I'm now building in Python. [This site](/projects/career-hub) is a Flask
     app, written with type hints and tested against a real PostgreSQL database.

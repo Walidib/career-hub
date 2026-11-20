@@ -162,7 +162,7 @@ def test_cv_is_in_the_navigation(client: FlaskClient) -> None:
     """The navigation links to the CV and marks it as the current page."""
     html = client.get("/cv").get_data(as_text=True)
 
-    assert 'href="/cv"\n                 aria-current="page">CV</a>' in html
+    assert 'href="/cv" aria-current="page">CV</a>' in html
 
 
 @pytest.mark.parametrize(

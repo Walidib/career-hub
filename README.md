@@ -67,6 +67,10 @@ All times are stored in UTC. Each page shows times in the visitor's time zone, a
 - **Generator:** the CSV export streams rows instead of building the whole file in memory.
 - **Pure, typed functions:** the SM-2 scheduler has no database or Flask dependencies, so it is tested with property-based tests (Hypothesis).
 
+### Accessibility
+
+The site is built to WCAG 2.2 AA, and the tests check it: every colour pair in the stylesheet is checked for contrast in light and dark mode, and every page is parsed for headings, labels, link names, alt text and unique ids. Design decisions, tokens and the manual checks are in [docs/design.md](docs/design.md).
+
 ### Personal data
 
 Recruiter contact details are deleted 30 minutes after the call ends, and straight away when a call is cancelled; only the call's time, length and method are kept. Server logs leave out IP addresses. The repository contains only made-up seed data; real CV content, tracker entries and bookings never go into Git.

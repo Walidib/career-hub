@@ -25,7 +25,7 @@ def test_current_page_is_marked_in_the_navigation(client: FlaskClient) -> None:
     """The navigation marks the current page with aria-current."""
     html = client.get("/").get_data(as_text=True)
 
-    assert 'href="/"\n                 aria-current="page">Home</a>' in html
+    assert 'href="/" aria-current="page">Home</a>' in html
 
 
 def test_stylesheet_is_served(client: FlaskClient) -> None:
