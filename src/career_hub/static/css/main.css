@@ -696,18 +696,15 @@ fieldset.field legend {
   color: var(--text);
 }
 
-/* Key facts: two per row on phones, four on wider screens. */
+/* Key facts: as many columns as fit at 9.5rem or more each (two on a
+   phone, more on wider screens). auto-fit drops the empty columns, so
+   however many facts there are (up to five), they share one row on a wide
+   screen with no gap at the end. minmax(9.5rem, 1fr) sets their width. */
 .key-facts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: 0.75rem;
   margin: calc(var(--space) * 2.5) 0 0;
-}
-
-@media (min-width: 46rem) {
-  .key-facts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 /* The label comes first in the HTML; column-reverse shows the value above it. */

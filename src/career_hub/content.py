@@ -127,8 +127,8 @@ class Profile(ContentModel):
     home_statement: str | None = None  # the big line under the name; the name alone if unset
     home_headline: str | None = None  # the home page's lead line; the CV headline if unset
     intro: str | None = None  # Markdown: a short, friendly introduction
-    # max_length=4: the home page shows them in one row on wide screens.
-    key_facts: list[KeyFact] = Field(default_factory=list, max_length=4)
+    # max_length=5: the home page shows them in one row on wide screens.
+    key_facts: list[KeyFact] = Field(default_factory=list, max_length=5)
     currently: list[NonEmpty] = Field(default_factory=list)  # inline Markdown
 
 

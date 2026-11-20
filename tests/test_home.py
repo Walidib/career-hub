@@ -132,11 +132,11 @@ def test_shipped_home_page_renders(client: FlaskClient) -> None:
     ("facts", "problem"),
     [
         ("    - {value: a value far too long, label: x}\n", "key_facts.0.value"),
-        ("".join(f"    - {{value: '{n}', label: x}}\n" for n in range(5)), "key_facts"),
+        ("".join(f"    - {{value: '{n}', label: x}}\n" for n in range(6)), "key_facts"),
     ],
 )
 def test_key_facts_are_validated(tmp_path: Path, facts: str, problem: str) -> None:
-    """Values must be short, and there can be at most four facts."""
+    """Values must be short, and there can be at most five facts."""
     cv = MINIMAL_CV + "  key_facts:\n" + facts
     write_content(tmp_path, cv=cv)
 

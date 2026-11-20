@@ -33,22 +33,23 @@ profile:
     I'm now building in Python. [This site](/projects/career-hub) is a Flask
     app, written with type hints and tested against a real PostgreSQL database.
 
-  # Up to four headline numbers. Keep each value short (12 characters at most).
+  # Up to five headline numbers. Keep each value short (12 characters at most).
   key_facts:
+    - value: Python
+      label: certified, Microsoft Python Development specialization (2026)
     - value: 9 years
       label: building web platforms, 5 as a dedicated back-end engineer
     - value: WWF
-      label: donations platform, as technical lead
-    - value: "3"
-      label: developers led as technical lead, shipping every two weeks
+      label: donations platform, as technical lead of three developers
     - value: "96"
       label: WCAG accessibility score
 
   # What I'm doing now (inline Markdown).
   currently:
-    - Building [this site](/projects/career-hub) in Flask, one small, tested task at a time.
+    - Launched [this site](/projects/career-hub), built in Flask. It's feature-complete, so from here it gets polish and maintenance only.
     - Completed the **Microsoft Python Development** specialization (Coursera, 2026).
     - Preparing for **AWS Certified Developer – Associate**.
+    - Next, rebuilding this site in **Django** as a new codebase, adding sign-in, AWS flashcards, a job application tracker and more, followed by a **FastAPI** app.
 
 # Most recent first. Dates are YYYY-MM; leave out `end` for your current role.
 experience:

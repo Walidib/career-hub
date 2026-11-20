@@ -1,6 +1,6 @@
 ---
 title: Career hub
-summary: This site, built in the open with Flask. CV and portfolio pages, and call booking that PostgreSQL itself protects from double bookings. A job tracker and AWS flashcards are next.
+summary: This site, built in the open with Flask. CV and portfolio pages, and call booking that PostgreSQL itself protects from race conditions (double bookings). Feature-complete with a Django rebuild coming next with enhanced and extended features.
 status: in progress
 tech: [Python 3.14, Flask, SQLAlchemy 2.1, PostgreSQL, Pydantic, Docker, pytest, Hypothesis, GitHub Actions]
 repository: https://github.com/Walidib/career-hub
@@ -9,8 +9,8 @@ order: 1
 ---
 
 A Flask application written with type hints throughout and checked with
-`mypy --strict`. I'm building it one small, tested task at a time; this page
-lists what works today and what's coming next.
+`mypy --strict`, built one small, tested task at a time. It's now
+feature-complete: this page lists what it does, and what happens next.
 
 ## Built so far
 
@@ -39,10 +39,10 @@ lists what works today and what's coming next.
   `mypy --strict` and secret scanning, and builds and smoke-tests the
   production Docker image.
 
-## Coming next
+## What happens next
 
-- **Job application tracker:** a private board of applications with notes,
-  follow-up reminders and stats.
-- **AWS flashcards:** spaced-repetition practice for the AWS Certified
-  Developer exam, on a private page.
-- **Deployment** to a public host, with continuous deployment from `main`.
+- **Launch:** deployment to a public host, with continuous deployment from
+  `main`. After that, this site gets polish and maintenance only.
+- **A Django rebuild** in a new codebase: the same features, plus sign-in,
+  AWS flashcards (spaced-repetition practice for the AWS Certified Developer
+  exam), a job application tracker and more, followed by a FastAPI app.
