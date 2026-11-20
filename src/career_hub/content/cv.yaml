@@ -25,7 +25,7 @@ profile:
   # The big statement under the name, the page's main heading.
   home_statement: Software engineering for platforms people depend on.
   # The line under the statement (the CV page keeps `headline` above).
-  home_headline: Senior Software engineer, now building in Python, Flask and AWS.
+  home_headline: Senior Software engineer, now building in Python, Flask and Django.
   # A short introduction (Markdown). [text](/path) makes a link.
   intro: >
     I'm a senior software engineer with 9 years' experience building
