@@ -133,7 +133,7 @@ Epics are numbered by topic, not by the order they're done in. The plan:
 
 ## Epic 7: Wrap-up
 
-- [ ] **CH-048 Final README.** Screenshots, an architecture diagram, a coverage badge, and the real measured numbers.
+- [x] **CH-048 Final README.** Screenshots, an architecture diagram, a coverage badge, and the real measured numbers.
   *Done when:* someone new can understand and run the project from the README alone.
 
 ## Epic 8: Optional extras

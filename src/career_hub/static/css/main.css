@@ -1135,6 +1135,9 @@ ol.cv-list .cv-item::before {
 .calendars {
   display: flex;
   flex-wrap: wrap;
+  /* Each month keeps its own height. Without this, flex stretches the
+     shorter month to match the taller one, leaving gaps between its weeks. */
+  align-items: flex-start;
   gap: calc(var(--space) * 1.5);
 }
 

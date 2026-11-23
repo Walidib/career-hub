@@ -1,92 +1,175 @@
 # career-hub
 
 [![CI](https://github.com/Walidib/career-hub/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Walidib/career-hub/actions/workflows/ci.yml)
+![Coverage 98.6%](https://img.shields.io/badge/coverage-98.6%25-brightgreen)
+![Python 3.14](https://img.shields.io/badge/python-3.14-blue)
+![mypy --strict](https://img.shields.io/badge/mypy-strict-blue)
+![WCAG 2.2 AA](https://img.shields.io/badge/WCAG-2.2%20AA-blue)
+[![MIT License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-Personal career hub built with Flask and type hints: recruiters book calls via a public scheduler (PostgreSQL exclusion constraints prevent double bookings), plus a private job application tracker and DVA-C03 spaced-repetition flashcards.
+My CV, portfolio and a call-booking system for recruiters, built with Flask, typed throughout and tested against a real PostgreSQL database. Recruiters book calls through a public scheduler; PostgreSQL itself makes double bookings impossible, even when two people submit at the same moment.
 
-> **Status: work in progress.** Development started in November 2026. The [roadmap](#roadmap) shows what is done and what is next.
+**Live site:** _added after deployment (CH-018)._
+
+![The home page: "Software engineering for platforms people depend on.", with key facts and featured projects](docs/screenshots/home.png)
+
+<details>
+<summary>More screenshots: CV, projects, booking, dark mode</summary>
+
+![The CV page, with the professional profile and skills](docs/screenshots/cv.png)
+
+![The projects page: four project cards, each marked as employment or a personal project](docs/screenshots/projects.png)
+
+![The booking page: call lengths, a month calendar with free days outlined, and the chosen day's start times](docs/screenshots/booking.png)
+
+![The home page in dark mode](docs/screenshots/home-dark.png)
+
+</details>
+
+## At a glance
+
+Measured on 23 November 2026.
+
+| | |
+| --- | --- |
+| Tests | **551**, against a real PostgreSQL 18 database, in about 17 seconds |
+| Coverage | **98.6%** (lines and branches); CI fails below 90% |
+| Type checking | `mypy --strict`: no errors in 79 files (app and tests) |
+| Accessibility | **WCAG 2.2 AA**; 69 automated checks (contrast of every colour pair in both themes, and the structure of every page) |
+| Page weight | about 10–12 KB gzipped per page, in 2 requests (3 on booking pages); no third-party requests, fonts or trackers |
+| Code | about 3,900 lines of Python in the app and 4,600 in the tests (not counting blank lines or migrations) |
 
 ## What it does
 
-The app has one owner (me) and two kinds of visitor.
+**Public pages, no sign-in**
 
-**Public pages, no sign-in needed**
-
-- **CV and portfolio:** my experience, skills and projects.
-- **Book a call:** recruiters pick a time inside my published availability, enter their name and email, and get a confirmation email with a private link to reschedule or cancel.
+- **CV and portfolio:** the CV, and a page per project, generated from YAML and Markdown files.
+- **Book a call:** recruiters and hiring managers choose a length (15 minutes to 1½ hours), a day on a month calendar and a start time inside my published hours, then choose phone, Google Meet or Teams. They get a confirmation email with a calendar file and a signed link to reschedule or cancel.
 
 **Private pages, owner sign-in only**
 
-- **Availability and bookings:** publish availability windows and see upcoming calls.
-- **Job application tracker:** a board of applications (applied → interview → offer → closed) with notes, follow-up reminders, a stats page and CSV export.
-- **DVA-C03 flashcards:** AWS Certified Developer exam questions scheduled with the SM-2 spaced-repetition algorithm, so each day shows only the cards that are due.
+- **Availability:** weekly hours and blocked dates.
+- **Bookings:** upcoming and past calls; cancelling a call with a reason that is emailed to the booker.
+
+The full booking rules are in [docs/booking.md](docs/booking.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    visitor["Visitor's browser"] -->|HTTPS| gunicorn
+    subgraph app["Flask app"]
+        gunicorn["gunicorn"] --> blueprints
+        blueprints["Blueprints<br/>pages · booking · manage<br/>owner · availability · bookings · auth"]
+        blueprints --> content["content.py<br/>CV and projects,<br/>validated by Pydantic"]
+        blueprints --> service["booking/service.py<br/>rules, locks,<br/>unit of work"]
+        service --> opentimes["open_times.py<br/>pure function"]
+        blueprints --> emails["emails.py<br/>Mailer protocol"]
+    end
+    content --> files[("cv.yaml<br/>projects/*.md")]
+    service --> postgres[("PostgreSQL<br/>exclusion constraint<br/>advisory locks")]
+    blueprints --> redis[("Redis<br/>rate-limit counters")]
+    emails -->|SMTP| smtp["Email provider<br/>(Mailpit locally)"]
+    retention["Retention job<br/>every 15 minutes"] --> postgres
+```
+
+How a booking is protected from double booking:
+
+```mermaid
+sequenceDiagram
+    participant B as Booker
+    participant V as Booking view
+    participant S as Booking service
+    participant P as PostgreSQL
+    B->>V: Submit details (CSRF token, honeypot, rate limit)
+    V->>S: create_booking()
+    S->>P: Lock the London date and the email (advisory locks)
+    S->>P: Count calls that day and the email's upcoming calls
+    S->>P: INSERT the booking
+    alt The time overlaps a confirmed call
+        P-->>S: Exclusion constraint violation
+        S-->>V: SlotTakenError
+        V-->>B: "That time was just taken. Please choose another."
+    else The time is free
+        P-->>S: Saved, committed
+        S-->>V: The booking
+        V-->>B: Confirmation page, then emails with a calendar file
+    end
+```
+
+- **Hosting:** _host, managed database and email provider added after deployment (CH-018, CH-044)._
 
 ## Design decisions
 
 ### Double bookings are blocked by the database
 
-I publish availability *windows* (for example, Tuesday 10:00–16:00), and recruiters choose a start time and length inside them. Two recruiters can submit overlapping times at the same moment, so a check in Python alone is not enough. Each booking stores its time as a `tstzrange`, and a PostgreSQL exclusion constraint rejects any confirmed booking that overlaps another:
+Two people can submit overlapping times at the same moment, so a check in Python alone isn't enough. Each booking stores the time it blocks as a `tstzrange` (the call plus a 15-minute gap), and an exclusion constraint rejects any confirmed booking that overlaps another:
 
 ```sql
 ALTER TABLE booking
-  ADD CONSTRAINT booking_no_overlap
-  EXCLUDE USING gist (during WITH &&)
+  ADD CONSTRAINT ex_booking_no_overlap
+  EXCLUDE USING gist (blocked WITH &&)
   WHERE (status = 'confirmed');
 ```
 
-The booking runs inside a transaction context manager. If the constraint fires, the transaction rolls back and the recruiter sees "that time was just taken" instead of an error page.
+The limits a constraint can't express (at most 5 calls a day, 3 upcoming calls per email) are counted inside a transaction that first takes PostgreSQL advisory locks on the date and the email, so simultaneous bookings take turns. A unit-of-work context manager commits or rolls back, and turns the constraint violation into a clear "that time was just taken" message.
+
+### Open times come from a pure function
+
+`open_start_times()` takes the weekly hours, the taken times, the calls per day, the length and "now" as arguments, and touches no database or clock. That makes it easy to test exhaustively: Hypothesis generates hundreds of random weeks around both British Summer Time changes, and checks every offered time against every rule and against a brute-force check of each quarter hour.
+
+### Bookers don't create accounts
+
+Nobody signs up to book a 20-minute call. A booking needs a name, email and company; the confirmation email carries a signed link (itsdangerous, with its own salt) to reschedule up to 15 minutes before the call, at most twice, or to cancel. Only the owner has a login.
 
 ### Sign-in is small, typed code instead of Flask-Login
 
-Flask-Login and Flask-WTF ship no type hints, so `mypy --strict` couldn't check code that uses them. Sign-in is instead about 60 lines in `accounts/auth.py`, using Flask's signed session cookie, and forms use WTForms (which has type stubs) with its session-based CSRF tokens.
+Flask-Login and Flask-WTF ship no type hints, so `mypy --strict` couldn't check code that uses them. Sign-in is about 60 lines in `accounts/auth.py`, on Flask's signed session cookie, and forms use WTForms (which has type stubs) with session-based CSRF tokens.
 
 - Signing in clears the old session first, so a planted session can't be reused (session fixation).
 - The session stores a fingerprint of the password hash: changing the password signs out every other session.
-- A wrong email takes as long to reject as a wrong password, and both show the same message, so the form doesn't reveal which addresses have accounts.
-- Signing out is a POST with a CSRF token, and `next` redirects only accept paths on this site.
+- A wrong email takes as long to reject as a wrong password, with the same message, so the form doesn't reveal which addresses have accounts.
 
 ### Security baseline
 
-- **Headers on every response** (`security.py`): a strict Content Security Policy (this site only, no inline scripts, no framing), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and HSTS in production.
-- **Session cookie:** HttpOnly and SameSite=Lax everywhere. In production it is also Secure and named `__Host-session`, which browsers only accept over HTTPS, for the whole site, without a Domain.
-- **Session expiry:** a session ends after 2 hours without activity, and 12 hours after signing in, whichever comes first.
-- **Sign-in rate limit:** 5 failed attempts per minute and 20 per hour per IP address (Flask-Limiter). Successful sign-ins and simply viewing the form don't count. Once blocked, even the right password is refused until the limit resets.
-
-### Recruiters do not create accounts
-
-Nobody signs up to book a 20-minute call. A booking needs only a name and email, and the confirmation email carries a signed, single-purpose link for rescheduling or cancelling. Only the owner has a login.
+- **Headers on every response:** a strict Content Security Policy (this site only, no inline scripts, no framing), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, and HSTS in production.
+- **Cookies:** HttpOnly and SameSite=Lax; in production also Secure and named `__Host-session`.
+- **Rate limits** (Flask-Limiter, Redis in production): 5 failed sign-ins a minute; 20 booking submissions an hour and 4 bookings a day per IP address.
+- **Booking form:** a hidden honeypot field, email validation, and the phone number and invite address sent only by email, never shown on a page.
 
 ### Time zones
 
-All times are stored in UTC. Each page shows times in the visitor's time zone, and confirmation emails include both the recruiter's local time and mine.
+All times are stored in UTC and the rules work in London time (Europe/London), so they follow British Summer Time. Pages and emails show London time; a small script relabels times in the visitor's own time zone when it differs. Without JavaScript, the booking flow still works.
 
 ### Python idioms where they earn their place
 
 - **Decorator:** `@owner_required` protects the private pages.
-- **Context manager:** a unit of work wraps each database transaction and turns constraint errors into domain errors.
-- **Generator:** the CSV export streams rows instead of building the whole file in memory.
-- **Pure, typed functions:** the SM-2 scheduler has no database or Flask dependencies, so it is tested with property-based tests (Hypothesis).
+- **Context manager:** `unit_of_work()` wraps each booking transaction.
+- **Generator:** `open_start_times()` yields start times one at a time.
+- **Protocol:** code that sends email depends on a `Mailer` interface; tests swap in an in-memory mailer.
+- **Frozen dataclasses and `StrEnum`s** for settings and booking states.
 
 ### Accessibility
 
-The site is built to WCAG 2.2 AA, and the tests check it: every colour pair in the stylesheet is checked for contrast in light and dark mode, and every page is parsed for headings, labels, link names, alt text and unique ids. Design decisions, tokens and the manual checks are in [docs/design.md](docs/design.md).
+Built to WCAG 2.2 AA, and the tests check it: every colour pair in the stylesheet is checked for contrast in light and dark mode, and every page is parsed for one `<h1>`, heading order, labels, link names, alt text and unique ids. Pages work by keyboard and at 320px wide. Design decisions, colour tokens and the manual checklist are in [docs/design.md](docs/design.md).
 
 ### Personal data
 
-Recruiter contact details are deleted 30 minutes after the call ends, and straight away when a call is cancelled; only the call's time, length and method are kept. Server logs leave out IP addresses. The repository contains only made-up seed data; real CV content, tracker entries and bookings never go into Git.
+Bookers' details are deleted 30 minutes after the call ends (leaving room for overruns), and straight away when a call is cancelled; only the call's time, length and method are kept. A privacy notice on the booking form says so. Server logs leave out IP addresses. The repository holds no real bookings.
 
 ## Tech stack
 
 | Area | Tools |
 | --- | --- |
 | Language | Python 3.14, type hints throughout, `mypy --strict` |
-| Web | Flask (app factory, blueprints), Jinja2 templates, WTForms, HTMX |
-| Data | PostgreSQL, SQLAlchemy 2.0 typed models (`Mapped[...]`), Alembic migrations |
-| Auth and security | Session-based sign-in (typed, no Flask-Login), WTForms CSRF tokens, argon2id, Flask-Limiter on public forms |
-| Email | Mailpit in development |
-| Tooling | uv, ruff, pre-commit |
-| Testing | pytest against a real PostgreSQL database, Hypothesis, coverage |
-| Delivery | Docker, Docker Compose, GitHub Actions |
+| Web | Flask (app factory, blueprints), Jinja2, WTForms, gunicorn |
+| Data | PostgreSQL 18, SQLAlchemy 2.1 typed models, Alembic, Redis |
+| Content | Pydantic (validation), PyYAML, markdown-it-py |
+| Security | argon2id, CSRF tokens, Flask-Limiter, itsdangerous signed links |
+| Email | SMTP with iCalendar attachments; Mailpit in development |
+| Testing | pytest, Hypothesis, coverage |
+| Tooling | uv, ruff, pre-commit, gitleaks |
+| Delivery | Docker (multi-stage), Docker Compose, GitHub Actions |
 
 ## Getting started
 
@@ -99,16 +182,24 @@ cp .env.example .env
 docker compose up --watch
 ```
 
-`--watch` rebuilds the app image and restarts it whenever `uv.lock`, `pyproject.toml` or the `Dockerfile` changes, so new dependencies are installed without restarting the stack by hand. Code changes in `src/` reload the app without a rebuild. Plain `docker compose up` works too, and rebuilds the image each time it starts.
+`--watch` rebuilds the app image when `uv.lock`, `pyproject.toml` or the `Dockerfile` changes; code changes in `src/` reload the app without a rebuild.
 
 | Service | Address | Notes |
 | --- | --- | --- |
 | App | <http://localhost:8000> | Reloads when files in `src/` change |
-| Mailpit | <http://localhost:8025> | Inbox for emails sent in development |
-| Retention job | (no address) | Removes bookers' details every 15 minutes (`flask bookings remove-personal-data --repeat`) |
-| PostgreSQL | `localhost:5433` | Published on 5433 so it doesn't clash with a PostgreSQL installed on the Mac |
+| Mailpit | <http://localhost:8025> | Inbox for every email the app sends |
+| PostgreSQL | `localhost:5433` | Published on 5433 so it doesn't clash with a local PostgreSQL |
+| Retention job | (none) | Removes bookers' details every 15 minutes |
 
-To run the app outside Docker (the Compose database stays available on port 5433):
+Then create the owner account (the password is typed at a hidden prompt and stored only as an argon2id hash):
+
+```bash
+uv run flask create-owner
+```
+
+Sign in at <http://localhost:8000/sign-in>; the private pages are under `/owner/`. To offer calls, set `OWNER_PHONE` and/or `INVITE_EMAIL` in `.env` (see [Configuration](#configuration)).
+
+To run the app outside Docker, with the Compose database still on port 5433:
 
 ```bash
 uv sync
@@ -116,80 +207,39 @@ uv run flask db upgrade
 uv run flask run --debug
 ```
 
-`.flaskenv` tells the `flask` command which app to load, and your `.env` is read automatically.
-
-### Owner account
-
-The private pages are for the site owner only, and there is exactly one account. Create it once; the password is typed at a hidden prompt and stored only as an argon2id hash:
-
-```bash
-uv run flask create-owner
-```
-
-To change the password later:
-
-```bash
-uv run flask set-owner-password
-```
-
-Passwords must be 12 to 256 characters and different from the email address.
-
-### Removing bookers' details
-
-Bookers' details are removed 30 minutes after their call's scheduled end, and straight away when a call is cancelled ([docs/booking.md](docs/booking.md), section 9). The `retention` service in both compose files runs this every 15 minutes. To run it once by hand:
-
-```bash
-uv run flask bookings remove-personal-data
-```
-
-On a host with a scheduler, run that command every 15 minutes instead of the `--repeat` service.
-
-Sign in at <http://localhost:8000/sign-in>. The private pages live under `/owner/`.
-
-### Database migrations
-
-Migrations use Alembic and live in `src/career_hub/migrations/`, so they ship inside the production image. The `flask db` commands wrap Alembic with the app's own settings:
+### Everyday commands
 
 | Command | What it does |
 | --- | --- |
-| `flask db upgrade` | Apply all pending migrations |
-| `flask db downgrade` | Undo the last migration |
-| `flask db revision -m "add booking table" --autogenerate` | Create a migration by comparing the models with the database |
-| `flask db current` / `flask db history` | Show where the database is, and all migrations |
-| `flask db upgrade --sql` | Print the SQL instead of running it |
-
-New migration files are linted and formatted with ruff as they are generated.
-
-### Docker images
-
-The `Dockerfile` has three stages:
-
-- `builder` installs the locked dependencies and the app into a virtual environment.
-- `dev` adds the dev tools and runs Flask with auto-reload. Docker Compose uses this stage.
-- `runtime` is the production image: the virtual environment only, a non-root user, gunicorn (settings in `src/career_hub/gunicorn_conf.py`) and a health check.
-
-```bash
-docker build --target runtime -t career-hub .
-```
+| `uv run flask set-owner-password` | Change the owner's password |
+| `uv run flask bookings remove-personal-data` | Run the retention job once (`--repeat` keeps it running) |
+| `uv run flask db upgrade` / `downgrade` | Apply or undo migrations |
+| `uv run flask db revision -m "…" --autogenerate` | Create a migration from model changes |
 
 ### Running the production image locally
 
-`compose.prod.yml` runs the production image as it will run when deployed: `APP_ENV=production`, gunicorn with two workers, PostgreSQL, Redis for rate-limit counters, the data-retention job, and migrations as a separate step that must succeed before the app starts.
+`compose.prod.yml` runs the production image as it will run when deployed: `APP_ENV=production`, gunicorn with two workers, PostgreSQL, Redis, the retention job, Mailpit standing in for an email provider, and migrations as a step that must succeed before the app starts.
 
 ```bash
 PROD_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))") docker compose -f compose.prod.yml up --build
 ```
 
-Then open <http://localhost:8080>. Stop it with `docker compose -f compose.prod.yml down`.
+Then open <http://localhost:8080> (emails at <http://localhost:8026>).
+
+## Deployment
+
+_Host, environment and steps added after deployment (CH-018 to CH-019)._
+
+The production image needs `DATABASE_URL`, `SECRET_KEY`, `SITE_URL`, the `MAIL_*` settings and `RATELIMIT_STORAGE_URI`, runs `flask db upgrade` before starting, and needs `flask bookings remove-personal-data` every 15 minutes (or the `--repeat` process). `/healthz` and `/readyz` are its health checks.
 
 ## Content
 
-The CV and portfolio are files in `src/career_hub/content/`, so they ship inside the production image:
+The CV and portfolio are files in `src/career_hub/content/`, shipped inside the image:
 
-- `cv.yaml`: profile, experience, skills, certifications, education and links.
-- `projects/<slug>.md`: one file per project. YAML front matter (title, summary, status, tech, links, order) between two `---` lines, then the write-up in Markdown. The file name becomes the page's URL.
+- `cv.yaml`: profile, home page text, skills, the Python project, experience, education and certifications, and links.
+- `projects/<slug>.md`: one file per project: YAML front matter (title, summary, status, tech, employer, links, order) then a Markdown write-up. The file name becomes the URL; adding a project needs no code.
 
-Pydantic models in `content.py` validate every file when the app starts. A missing field, a misspelled key or a badly formatted date stops the app with a message naming the file and field:
+Pydantic models in `content.py` validate every file when the app starts. A missing field, a misspelled key or a bad date stops the app with a message naming the file and field:
 
 ```text
 career_hub.content.ContentError: cv.yaml is invalid:
@@ -197,109 +247,95 @@ career_hub.content.ContentError: cv.yaml is invalid:
   - profile.headlne: Extra inputs are not permitted
 ```
 
-The CV is shown at `/cv`, with empty sections hidden and a print stylesheet, so the page also prints as a clean paper CV. Projects are listed at `/projects`, and each file in `projects/` gets its own page at `/projects/<slug>`: adding a project needs no code change.
-
-Every public page has its own title and description, a canonical link and Open Graph tags, so links shared on LinkedIn, Slack or X show a proper preview with a 1200×630 image (`static/img/og-default.png`). Sign-in, the owner's pages and error pages carry `noindex`, so search engines leave them out.
-
-Unknown keys are always rejected, which also keeps private fields such as a phone number off the public site. Raw HTML in Markdown is not rendered. Set `CONTENT_DIR` to load content from another folder.
+Unknown keys are rejected, which also keeps private fields such as a phone number off the public site. The CV page prints as a clean paper CV, and every public page has its own title, description, canonical link and Open Graph preview.
 
 ## Configuration
 
-Settings are read from environment variables into a typed `Settings` object (`src/career_hub/config.py`). The app refuses to start if they are invalid.
+Settings are read from environment variables into a typed `Settings` object (`config.py`); the app refuses to start if they are invalid.
 
 | Variable | Values | Notes |
 | --- | --- | --- |
-| `APP_ENV` | `development` (default), `testing`, `production` | Picks debug, testing and cookie behaviour |
-| `SECRET_KEY` | At least 32 characters | Required in production. In development and testing a random key is generated at start-up |
-| `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Where rate-limit counters are kept. Memory is per process; production with several workers needs shared storage such as Redis |
-| `TRUSTED_PROXIES` | `0` (default), `1` … | How many proxies in front of the app add `X-Forwarded-*` headers. Set to `1` behind a hosting platform's proxy, so rate limits see visitors' real IP addresses and HTTPS is detected |
-| `PORT`, `WEB_CONCURRENCY` | Port (default `8000`), worker count (default `2`) | Read by gunicorn; hosting platforms usually set them |
-| `OWNER_PHONE` | A phone number | Offers phone calls on the booking page. Sent only in the confirmation email, never shown on a page |
-| `INVITE_EMAIL` | An email address | Offers Google Meet and Teams; the recruiter sends the invite to this address. Sent only in the confirmation email |
-| `MAIL_SERVER`, `MAIL_PORT` | Default `localhost`, `1025` (Mailpit) | The SMTP server for booking emails. Required in production |
-| `MAIL_FROM` | `Name <address>` | The sender of booking emails. Required in production |
-| `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `true` / a login | For an email provider: STARTTLS and a login |
-| `SITE_URL` | `https://your-domain` | The public address, used for canonical links and link previews. Locally the request's address is used; set it in production |
-| `CONTENT_DIR` | A folder path | Optional. Loads `cv.yaml` and `projects/` from there instead of the package |
-| `DATABASE_URL` | PostgreSQL URL | Required in production. `postgres://` URLs are accepted. Locally it is built from the `POSTGRES_*` values in `.env` and points at the Compose database |
-
-Health checks:
-
-- `/healthz` (liveness) returns `{"status": "ok"}` while the web process runs. It doesn't touch the database, so a database outage can't make the host restart a healthy app in a loop.
-- `/readyz` (readiness) also runs `SELECT 1`, returning 503 when the database is unreachable.
-
-In production, static files are cached by browsers for a year. Every static URL carries `?v=<hash of the file>`, so a changed file gets a new URL and is fetched again.
+| `APP_ENV` | `development` (default), `testing`, `production` | Debug, testing and cookie behaviour |
+| `SECRET_KEY` | At least 32 characters | Required in production; generated at start-up otherwise |
+| `DATABASE_URL` | PostgreSQL URL | Required in production; locally built from the `POSTGRES_*` values in `.env` |
+| `SITE_URL` | `https://your-domain` | Used for canonical links, previews and email links. Set in production |
+| `OWNER_PHONE` | A phone number | Offers phone calls; sent only in the confirmation email |
+| `INVITE_EMAIL` | An email address | Offers Google Meet and Teams; the booker sends the invite here |
+| `MAIL_SERVER`, `MAIL_PORT` | Default `localhost`, `1025` | SMTP server; required in production |
+| `MAIL_FROM` | `Name <address>` | Sender of booking emails; required in production |
+| `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `true` / a login | For a real email provider |
+| `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Shared storage (Redis) when there are several workers |
+| `TRUSTED_PROXIES` | `0` (default), `1` … | Proxies in front of the app; `1` behind a hosting platform |
+| `PORT`, `WEB_CONCURRENCY` | Default `8000`, `2` | Read by gunicorn |
+| `CONTENT_DIR` | A folder | Optional: load the CV and projects from elsewhere |
 
 ## Project layout
 
 ```text
 src/career_hub/
-├── app.py            # create_app(): wires settings, database, blueprints and error pages
-├── accounts/         # owner account: User model, passwords, sign-in, @owner_required
-├── booking/          # booking rules, availability (weekly hours, blocked dates); see docs/booking.md
-├── owner.py          # private pages under /owner/
+├── app.py            # create_app(): settings, database, blueprints, error pages
+├── config.py         # typed Settings from environment variables
+├── db.py             # SQLAlchemy Base, engine, one session per request
+├── content.py        # loads and validates the CV and projects (Pydantic)
+├── content/          # cv.yaml and projects/*.md
+├── pages.py          # home, CV and project pages; navigation
+├── accounts/         # owner account: model, argon2id passwords, sign-in, CLI
+├── booking/          # booking (see docs/booking.md):
+│   ├── rules.py          # the booking rules as constants
+│   ├── open_times.py     # pure function: the open start times
+│   ├── service.py        # create, cancel, reschedule (locks, unit of work)
+│   ├── public_views.py   # /book/ pages
+│   ├── manage_views.py   # signed reschedule and cancel links
+│   ├── owner_views.py    # availability (owner)
+│   ├── bookings_views.py # upcoming and past bookings (owner)
+│   ├── emails.py, ics.py # emails and calendar files
+│   └── retention.py, cli.py  # removing personal data, and its command
+├── mail.py           # Mailer protocol: SMTP, and in-memory for tests
 ├── forms.py          # SecureForm: WTForms with CSRF tokens
 ├── security.py       # security headers and the rate limiter
 ├── serving.py        # proxy headers and cache-busting static URLs
 ├── gunicorn_conf.py  # production web server settings
-├── content.py        # loads and validates the CV and projects (Pydantic)
-├── content/          # cv.yaml and projects/*.md
-├── config.py         # typed Settings from environment variables
-├── db.py             # SQLAlchemy Base, engine and one session per request
-├── cli.py            # flask db ... commands (Alembic)
-├── pages.py          # public pages and shared template values (navigation)
-├── errors.py         # custom 404 and 500 pages
-├── health.py         # /healthz
-├── migrations/       # Alembic migrations, shipped in the production image
-├── templates/        # Jinja templates: base layout, flash messages, pages, errors
-└── static/css/       # main.css, with light and dark themes
+├── migrations/       # Alembic migrations, shipped in the image
+├── templates/        # Jinja templates
+└── static/           # main.css (light and dark), local-times.js
+docs/
+├── booking.md        # booking rules and data model
+├── design.md         # design tokens and accessibility checks
+└── backlog.md        # every task, CH-001 onwards
 ```
 
 ## Tests and code quality
 
-Tests run against a real PostgreSQL database, not SQLite, so they exercise the same constraints and SQL as production. Start the Compose database first:
+Tests run against a real PostgreSQL database, not SQLite, so they exercise the same constraints, locks and SQL as production. Start the Compose database first:
 
 ```bash
 docker compose up -d db
+uv run pytest --cov
 ```
 
-- The test run creates `<POSTGRES_DB>_test` on that server, recreates it, and applies every migration once per run. Set `TEST_DATABASE_URL` to use a different server, as CI does.
-- Each test runs inside a transaction that is rolled back afterwards, so tests never see each other's data, even when the code under test commits.
-- The migration tests check that every migration upgrades and downgrades cleanly, and that the models match the migrations.
+- The run creates `<POSTGRES_DB>_test`, applies every migration once, and runs each test inside a transaction that is rolled back afterwards, so tests never see each other's data.
+- Concurrency tests start real simultaneous bookings in separate connections and check that only one wins.
+- Migration tests check that every migration upgrades and downgrades cleanly, and that the models match.
 
 ```bash
-uv run pytest --cov
 uv run mypy
 uv run ruff check .
 uv run ruff format --check .
+uv run pre-commit run --all-files   # everything a commit runs: ruff, mypy, gitleaks, file checks
 ```
 
-Pre-commit runs ruff, mypy, gitleaks (secret scanning) and basic file checks before every commit. Install the Git hook once after cloning:
+Install the pre-commit hook once after cloning with `uv run pre-commit install`.
 
-```bash
-uv run pre-commit install
-```
-
-To run every hook on the whole repository:
-
-```bash
-uv run pre-commit run --all-files
-```
-
-GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main` and `develop` and on pull requests into them (not on feature branch pushes), in three parallel jobs:
-
-- **Lint, types and secrets:** the same pre-commit hooks as a local commit (file checks, gitleaks, ruff, `mypy --strict`).
-- **Tests:** the pytest suite against a PostgreSQL 18 service container. The run fails below 90% coverage, and the coverage table appears in the run summary.
-- **Docker image builds:** builds the production image, starts it and checks `/healthz`.
+GitHub Actions runs on pushes to `main` and `develop` and on pull requests into them, in three parallel jobs: the pre-commit hooks; the tests against a PostgreSQL 18 service (failing below 90% coverage); and a build of the production image, started and checked at `/healthz`.
 
 ## Roadmap
 
-- [ ] App skeleton: app factory, blueprints, owner sign-in, Docker Compose with PostgreSQL, CI
+- [x] App skeleton: app factory, owner sign-in, Docker Compose, CI
 - [x] CV and portfolio pages
-- [ ] Booking: availability windows, exclusion constraint, time zones, confirmation emails, reschedule and cancel links
-- [ ] Job application tracker: board, notes, reminders, stats, CSV export
-- [ ] DVA-C03 flashcards with SM-2 scheduling
-- [ ] Deployment to a public host
+- [x] Booking: availability, exclusion constraint, emails with calendar files, reschedule and cancel links, owner bookings page, abuse protection, data retention
+- [x] Design refresh to WCAG 2.2 AA
+- [ ] Deployment: host, production email, error tracking, backups, custom domain, continuous deployment
+- [ ] Next, in a new codebase: a Django rebuild with sign-in, AWS flashcards, a job application tracker and more, followed by a FastAPI app
 
 ## License
 
