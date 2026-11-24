@@ -324,7 +324,10 @@ Indexes on `starts_at` and `email` keep the time and per-email lookups fast.
   `compose.prod.yml` runs the command with `--repeat`, which keeps running
   and repeats every 15 minutes; a failed run is logged and the next one still
   happens. On a host with a scheduler, run the command without `--repeat`
-  every 15 minutes instead.
+  every 15 minutes instead. On Render's free plan, which has neither, an
+  outside scheduler calls `POST /tasks/remove-personal-data` with a secret
+  token every 10 minutes (`career_hub/tasks.py`, `docs/deploy.md`), so
+  details go between 30 and 40 minutes after the end.
 - **IP addresses** are used only by the rate limiter, whose counters expire
   within a day. Gunicorn's access log leaves them out
   (`access_log_format` in `gunicorn_conf.py`).

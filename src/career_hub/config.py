@@ -30,6 +30,8 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
 MIN_PRODUCTION_SECRET_LENGTH = 32
+# The shortest TASKS_TOKEN accepted: long enough that guessing it is hopeless.
+MIN_TASKS_TOKEN_LENGTH = 32
 DRIVER = "postgresql+psycopg"
 SETTINGS_KEY = "career_hub.settings"
 
@@ -93,6 +95,10 @@ class Settings:
     mail_username: str | None = None
     mail_password: str | None = None
     mail_from: str = "Walid Ibrahim <bookings@career-hub.localhost>"
+    # A shared secret for the scheduled-task endpoints (career_hub/tasks.py).
+    # A scheduler sends it as "Authorization: Bearer <token>". None turns the
+    # endpoints off: they answer 404, as if they didn't exist.
+    tasks_token: str | None = None
 
     # @property: read as `settings.debug`, without brackets, and always
     # derived from `environment`, so the two can't disagree.
@@ -140,6 +146,7 @@ class Settings:
             # `.strip() or None`: a blank or missing value means "not configured".
             owner_phone=env.get("OWNER_PHONE", "").strip() or None,
             invite_email=env.get("INVITE_EMAIL", "").strip() or None,
+            tasks_token=_tasks_token(env),
             **_mail_settings(env, environment),
         )
 
@@ -280,9 +287,27 @@ def _mail_settings(env: Mapping[str, str], environment: Environment) -> dict[str
     return settings
 
 
+def _tasks_token(env: Mapping[str, str]) -> str | None:
+    """Read TASKS_TOKEN: optional, but at least 32 characters when set."""
+    token = env.get("TASKS_TOKEN", "").strip()
+    if not token:
+        return None
+    if len(token) < MIN_TASKS_TOKEN_LENGTH:
+        msg = f"TASKS_TOKEN must be at least {MIN_TASKS_TOKEN_LENGTH} characters"
+        raise ConfigError(msg)
+    return token
+
+
 def _site_url(env: Mapping[str, str]) -> str | None:
-    """Read SITE_URL: an http(s) address, returned without a trailing slash."""
-    raw = env.get("SITE_URL", "").strip()
+    """Read SITE_URL: an http(s) address, returned without a trailing slash.
+
+    When SITE_URL isn't set, RENDER_EXTERNAL_URL is used: Render sets it on
+    every service to the service's public address, such as
+    https://career-hub.onrender.com. SITE_URL wins, so a custom domain
+    (CH-047) only needs SITE_URL.
+    """
+    # `a or b`: SITE_URL if it's set and not blank, otherwise Render's address.
+    raw = env.get("SITE_URL", "").strip() or env.get("RENDER_EXTERNAL_URL", "").strip()
     if not raw:
         return None
     # A tuple of prefixes: startswith accepts several and checks each one.

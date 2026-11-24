@@ -44,3 +44,9 @@ errorlog = "-"
 # %(t)s time, %(r)s request line, %(s)s status, %(b)s response size,
 # %(M)s duration in milliseconds.
 access_log_format = '%(t)s "%(r)s" %(s)s %(b)s %(M)sms'
+
+# Gunicorn 25.1+ opens a control socket in the home folder by default, for
+# managing it at runtime with `gunicornc`. The container's user has no home
+# folder, and nothing here uses gunicornc, so it's turned off. (Without this,
+# every start logs "Control server error: Permission denied".)
+control_socket_disable = True

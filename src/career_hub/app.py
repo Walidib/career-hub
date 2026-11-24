@@ -16,6 +16,7 @@ from career_hub import (
     pages,
     security,
     serving,
+    tasks,
 )
 from career_hub.config import SETTINGS_KEY, Settings
 
@@ -56,5 +57,6 @@ def create_app(
     app.register_blueprint(health.bp)
     app.register_blueprint(pages.bp)
     app.register_blueprint(owner.bp)
+    app.register_blueprint(tasks.bp)
 
     return app

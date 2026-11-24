@@ -1,0 +1,94 @@
+# Render Blueprint: the whole production setup as code (docs/deploy.md).
+#
+# In the Render dashboard: New > Blueprint, pick this repository, and Render
+# creates everything below. Values marked `sync: false` are asked for once,
+# in the dashboard, and never stored in the repository.
+#
+# Everything is on Render's free plan, which has limits (docs/deploy.md
+# lists them): the database expires 30 days after it's created, and the web
+# service sleeps after 15 minutes without visits.
+
+services:
+  - type: web
+    name: career-hub
+    runtime: docker
+    plan: free
+    # Frankfurt is the closest region to London. The database and Key Value
+    # instance must be in the same region, to talk over Render's private network.
+    region: frankfurt
+    branch: main
+    # Builds the Dockerfile's last stage, `runtime`: the small production image.
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Free services have no pre-deploy step, so migrations run just before
+    # gunicorn starts. `&&` starts gunicorn only if the migrations succeeded;
+    # `exec` replaces the shell with gunicorn, so Render's stop signal reaches it.
+    dockerCommand: >-
+      sh -c "flask db upgrade &&
+      exec gunicorn -c python:career_hub.gunicorn_conf 'career_hub:create_app()'"
+    # Render waits for this to answer 200 before sending traffic to a new deploy.
+    healthCheckPath: /healthz
+    # Deploys start by hand from the dashboard for now; CH-019 automates them.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: APP_ENV
+        value: production
+      # generateValue: Render makes a random 256-bit value, once.
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: career-hub-db
+          property: connectionString
+      - key: RATELIMIT_STORAGE_URI
+        fromService:
+          type: keyvalue
+          name: career-hub-limits
+          property: connectionString
+      # Render's proxy adds the visitor's IP to X-Forwarded-For.
+      - key: TRUSTED_PROXIES
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      # Lets the scheduler run the data-retention job (career_hub/tasks.py).
+      # Copy it from the dashboard into cron-job.org.
+      - key: TASKS_TOKEN
+        generateValue: true
+      # Brevo's SMTP relay. Port 2525, because Render's free services can't
+      # connect out on the usual email ports (25, 465 and 587).
+      - key: MAIL_SERVER
+        value: smtp-relay.brevo.com
+      - key: MAIL_PORT
+        value: "2525"
+      - key: MAIL_USE_TLS
+        value: "true"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: OWNER_PHONE
+        sync: false
+      - key: INVITE_EMAIL
+        sync: false
+      # SITE_URL isn't set: the app uses RENDER_EXTERNAL_URL, which Render
+      # sets to the service's address. Set SITE_URL once there's a domain (CH-047).
+
+  # Redis-compatible storage for the rate limiter's counters, shared by both
+  # gunicorn workers. The free plan doesn't keep data across restarts, which
+  # only resets the counters.
+  - type: keyvalue
+    name: career-hub-limits
+    plan: free
+    region: frankfurt
+    # Empty list: reachable only from Render's private network, not the internet.
+    ipAllowList: []
+
+databases:
+  - name: career-hub-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "18"
+    databaseName: career_hub
+    user: career_hub
