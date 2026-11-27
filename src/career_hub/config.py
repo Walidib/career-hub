@@ -303,7 +303,7 @@ def _site_url(env: Mapping[str, str]) -> str | None:
 
     When SITE_URL isn't set, RENDER_EXTERNAL_URL is used: Render sets it on
     every service to the service's public address, such as
-    https://career-hub.onrender.com. SITE_URL wins, so a custom domain
+    https://walid-ibrahim.onrender.com. SITE_URL wins, so a custom domain
     (CH-047) only needs SITE_URL.
     """
     # `a or b`: SITE_URL if it's set and not blank, otherwise Render's address.

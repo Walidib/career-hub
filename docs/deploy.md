@@ -58,7 +58,7 @@ and DKIM records.
    gunicorn's "Booting worker" lines, and the service turns **Live**.
 
 The site's address is shown at the top of the service's page, for example
-`https://career-hub.onrender.com` (Render adds a suffix if the name is taken).
+`https://walid-ibrahim.onrender.com` (Render adds a suffix if the name is taken).
 
 ### 3. The owner account
 

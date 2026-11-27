@@ -193,8 +193,8 @@ def test_site_url_setting() -> None:
 
 def test_site_url_falls_back_to_renders_address() -> None:
     """On Render, RENDER_EXTERNAL_URL fills in for SITE_URL; SITE_URL still wins."""
-    render = {"RENDER_EXTERNAL_URL": "https://career-hub.onrender.com"}
-    assert Settings.from_env(render).site_url == "https://career-hub.onrender.com"
+    render = {"RENDER_EXTERNAL_URL": "https://walid-ibrahim.onrender.com"}
+    assert Settings.from_env(render).site_url == "https://walid-ibrahim.onrender.com"
     assert Settings.from_env({**render, "SITE_URL": "https://walid.example"}).site_url == (
         "https://walid.example"
     )

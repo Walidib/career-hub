@@ -10,7 +10,7 @@
 
 services:
   - type: web
-    name: career-hub
+    name: walid-ibrahim
     runtime: docker
     plan: free
     # Frankfurt is the closest region to London. The database and Key Value
