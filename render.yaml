@@ -20,12 +20,11 @@ services:
     # Builds the Dockerfile's last stage, `runtime`: the small production image.
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    # Free services have no pre-deploy step, so migrations run just before
-    # gunicorn starts. `&&` starts gunicorn only if the migrations succeeded;
-    # `exec` replaces the shell with gunicorn, so Render's stop signal reaches it.
-    dockerCommand: >-
-      sh -c "flask db upgrade &&
-      exec gunicorn -c python:career_hub.gunicorn_conf 'career_hub:create_app()'"
+    # Free services have no pre-deploy step, so the container runs
+    # deploy/start-web.sh: migrations, then gunicorn. It's a single word on
+    # purpose: Render splits this command on spaces and ignores quotes, so
+    # `sh -c "…"` failed with "command not found" (exit status 127).
+    dockerCommand: start-web
     # Render waits for this to answer 200 before sending traffic to a new deploy.
     healthCheckPath: /healthz
     # Deploys start by hand from the dashboard for now; CH-019 automates them.

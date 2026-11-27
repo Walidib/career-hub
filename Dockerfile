@@ -46,6 +46,11 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 
+# Migrations, then gunicorn, for hosts with no separate migration step (see
+# render.yaml). chmod makes it runnable whatever the file's mode on disk.
+COPY deploy/start-web.sh /usr/local/bin/start-web
+RUN chmod 755 /usr/local/bin/start-web
+
 ENV PATH="/app/.venv/bin:$PATH" \
     FLASK_APP=career_hub \
     PYTHONUNBUFFERED=1 \
