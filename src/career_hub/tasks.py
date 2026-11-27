@@ -51,6 +51,24 @@ def _check_token() -> None:
         abort(HTTPStatus.UNAUTHORIZED)
 
 
+@bp.get("/client-ip")
+@limiter.limit(TASK_LIMIT)
+def client_ip() -> dict[str, str]:
+    """Show which address the app sees for the caller, for checking TRUSTED_PROXIES.
+
+    `client_ip` is what the rate limiter counts by. `forwarded_for` is the raw
+    X-Forwarded-For header: the addresses the proxies added, oldest first.
+    Sending a made-up X-Forwarded-For and checking that `client_ip` is still
+    the real address shows the proxies are counted correctly (docs/deploy.md).
+    """
+    _check_token()
+    return {
+        # remote_addr is the address ProxyFix picked (or the direct peer).
+        "client_ip": request.remote_addr or "",
+        "forwarded_for": request.headers.get("X-Forwarded-For", ""),
+    }
+
+
 @bp.post("/remove-personal-data")
 @limiter.limit(TASK_LIMIT)
 def remove_personal_data_task() -> dict[str, int]:

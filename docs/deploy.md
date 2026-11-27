@@ -106,19 +106,20 @@ curl -X POST -H "Authorization: Bearer $TASKS_TOKEN" https://<site address>/task
 5. Sign in at `/sign-in`, and see the cancelled call under **Bookings**.
 6. The response headers include `Strict-Transport-Security`, and the session
    cookie is called `__Host-session`.
-7. Rate limits count real visitors, not addresses a visitor makes up. The
-   tasks endpoint allows 30 requests an hour per visitor, so 31 requests
-   without a token, each claiming a different `X-Forwarded-For` address,
-   should end in `429` (Too Many Requests). If every one is `401`, the made-up
-   addresses are being trusted and `TRUSTED_PROXIES` is too high. (This blocks
-   the Mac's address from that endpoint for an hour; cron-job.org isn't
-   affected.)
+7. Rate limits count each real visitor. `GET /tasks/client-ip` (with the
+   token) shows the address the rate limiter counts. Send it a made-up
+   `X-Forwarded-For`:
 
    ```bash
-   for i in $(seq 1 31); do
-     curl -s -o /dev/null -w "%{http_code} " -X POST -H "X-Forwarded-For: 203.0.113.$i" https://<site address>/tasks/remove-personal-data
-   done
+   curl -H "Authorization: Bearer $TASKS_TOKEN" -H "X-Forwarded-For: 198.51.100.66" https://<site address>/tasks/client-ip
    ```
+
+   `client_ip` must be your own public address (compare with a "what's my
+   IP" site), and `forwarded_for` shows the whole chain. If `client_ip` is
+   `198.51.100.66`, the made-up address is trusted: `TRUSTED_PROXIES` is too
+   high. If it's a Cloudflare address (104.x, 172.64–71.x and others), every
+   visitor shares one limit: it's too low. On Render it's 2: Cloudflare adds
+   the visitor's address, then Render's proxy adds Cloudflare's.
 
 ## Free plan limits
 

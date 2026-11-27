@@ -34,10 +34,16 @@ def init_app(app: Flask, settings: Settings) -> None:
         # wsgi_app is the function that actually handles requests; wrapping it
         # lets ProxyFix adjust each request before Flask sees it. x_for and
         # x_proto say how many proxies to trust for each header.
+        # - X-Forwarded-For: each proxy adds the address it received the
+        #   request from, so the visitor's address is `trusted_proxies`
+        #   entries from the end (on Render: Cloudflare, then Render's own proxy).
+        # - X-Forwarded-Proto: only the proxy next to the app sets it, so
+        #   exactly one is trusted. With 2, ProxyFix would look for a second
+        #   value that isn't there and leave the scheme as http.
         # `type: ignore[method-assign]`: mypy objects to replacing a method on an
         # object, but this is exactly how Flask documents adding middleware.
         app.wsgi_app = ProxyFix(  # type: ignore[method-assign]
-            app.wsgi_app, x_for=settings.trusted_proxies, x_proto=settings.trusted_proxies
+            app.wsgi_app, x_for=settings.trusted_proxies, x_proto=1
         )
 
     # Type hint for the folder: Flask allows None, but the app always has one.

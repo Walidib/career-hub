@@ -44,9 +44,12 @@ services:
           type: keyvalue
           name: career-hub-limits
           property: connectionString
-      # Render's proxy adds the visitor's IP to X-Forwarded-For.
+      # Two proxies add to X-Forwarded-For: Cloudflare (the visitor's address)
+      # and Render's own proxy (Cloudflare's address). With 1, the rate limiter
+      # counted every visitor by Cloudflare's address, so visitors shared
+      # limits. Check it with GET /tasks/client-ip (docs/deploy.md).
       - key: TRUSTED_PROXIES
-        value: "1"
+        value: "2"
       - key: WEB_CONCURRENCY
         value: "2"
       # Lets the scheduler run the data-retention job (career_hub/tasks.py).

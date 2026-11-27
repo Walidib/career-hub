@@ -9,7 +9,7 @@
 
 My CV, portfolio and a call-booking system for recruiters, built with Flask, typed throughout and tested against a real PostgreSQL database. Recruiters book calls through a public scheduler; PostgreSQL itself makes double bookings impossible, even when two people submit at the same moment.
 
-**Live site:** _added after deployment (CH-018)._
+**Live site:** <https://walid-ibrahim.onrender.com>
 
 ![The home page: "Software engineering for platforms people depend on.", with key facts and featured projects](docs/screenshots/home.png)
 
@@ -270,7 +270,7 @@ Settings are read from environment variables into a typed `Settings` object (`co
 | `MAIL_FROM` | `Name <address>` | Sender of booking emails; required in production |
 | `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `true` / a login | For a real email provider |
 | `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Shared storage (Redis) when there are several workers |
-| `TRUSTED_PROXIES` | `0` (default), `1` … | Proxies in front of the app; `1` behind a hosting platform |
+| `TRUSTED_PROXIES` | `0` (default), `1`, `2` … | Proxies that add to `X-Forwarded-For`; `2` on Render (Cloudflare, then Render's proxy) |
 | `TASKS_TOKEN` | At least 32 characters | Turns on `POST /tasks/remove-personal-data` for an outside scheduler; unset, it answers 404 |
 | `PORT`, `WEB_CONCURRENCY` | Default `8000`, `2` | Read by gunicorn |
 | `CONTENT_DIR` | A folder | Optional: load the CV and projects from elsewhere |

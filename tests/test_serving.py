@@ -83,6 +83,19 @@ def test_trusted_proxy_headers_are_used(database_url: str, database: Database) -
     assert '<link rel="canonical" href="https://localhost/cv">' in page
 
 
+def test_scheme_comes_from_the_nearest_proxy_only(database_url: str, database: Database) -> None:
+    """Behind two proxies, one X-Forwarded-Proto value still means HTTPS.
+
+    Only the proxy next to the app sets it, so it's read from the last value
+    whatever TRUSTED_PROXIES is (on Render, TRUSTED_PROXIES is 2).
+    """
+    client = make_app(database_url, database, trusted_proxies=2).test_client()
+
+    page = client.get("/cv", headers={"X-Forwarded-Proto": "https"}).get_data(as_text=True)
+
+    assert '<link rel="canonical" href="https://localhost/cv">' in page
+
+
 def test_rate_limit_counts_the_real_visitor_behind_a_proxy(
     database_url: str, database: Database, owner: User
 ) -> None:

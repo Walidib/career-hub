@@ -103,3 +103,33 @@ def test_tasks_token_setting() -> None:
     assert Settings.from_env({"TASKS_TOKEN": f" {TOKEN} "}).tasks_token == TOKEN
     with pytest.raises(ConfigError, match="TASKS_TOKEN must be at least 32"):
         Settings.from_env({"TASKS_TOKEN": "short"})
+
+
+# --- GET /tasks/client-ip -------------------------------------------------------------------
+
+
+def test_client_ip_shows_the_address_the_limiter_counts(
+    settings: Settings, database: Database
+) -> None:
+    """Behind two proxies, the visitor is the second address from the end.
+
+    A made-up first entry (sent by the visitor) is ignored, so it can't be
+    used to get a fresh rate limit.
+    """
+    app = create_app(
+        replace(settings, tasks_token=TOKEN, trusted_proxies=2),
+        database=database,
+        mailer=MemoryMailer(),
+    )
+    chain = "198.51.100.66, 203.0.113.7, 104.16.0.1"  # made-up, visitor, Cloudflare
+
+    response = app.test_client().get(
+        "/tasks/client-ip", headers={**bearer(TOKEN), "X-Forwarded-For": chain}
+    )
+
+    assert response.json == {"client_ip": "203.0.113.7", "forwarded_for": chain}
+
+
+def test_client_ip_needs_the_token(task_client: FlaskClient) -> None:
+    """Without the token it's refused, like the other task endpoints."""
+    assert task_client.get("/tasks/client-ip").status_code == 401
