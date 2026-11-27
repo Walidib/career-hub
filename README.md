@@ -270,7 +270,7 @@ Settings are read from environment variables into a typed `Settings` object (`co
 | `MAIL_FROM` | `Name <address>` | Sender of booking emails; required in production |
 | `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD` | `true` / a login | For a real email provider |
 | `RATELIMIT_STORAGE_URI` | `memory://` (default), `redis://host:6379` | Shared storage (Redis) when there are several workers |
-| `TRUSTED_PROXIES` | `0` (default), `1`, `2` … | Proxies that add to `X-Forwarded-For`; `2` on Render (Cloudflare, then Render's proxy) |
+| `TRUSTED_PROXIES` | `0` (default), `1`, `2`, `3` … | Proxies that add to `X-Forwarded-For`; `3` on Render (Cloudflare, Render's edge, Render's internal proxy) |
 | `TASKS_TOKEN` | At least 32 characters | Turns on `POST /tasks/remove-personal-data` for an outside scheduler; unset, it answers 404 |
 | `PORT`, `WEB_CONCURRENCY` | Default `8000`, `2` | Read by gunicorn |
 | `CONTENT_DIR` | A folder | Optional: load the CV and projects from elsewhere |

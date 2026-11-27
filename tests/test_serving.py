@@ -87,7 +87,7 @@ def test_scheme_comes_from_the_nearest_proxy_only(database_url: str, database: D
     """Behind two proxies, one X-Forwarded-Proto value still means HTTPS.
 
     Only the proxy next to the app sets it, so it's read from the last value
-    whatever TRUSTED_PROXIES is (on Render, TRUSTED_PROXIES is 2).
+    whatever TRUSTED_PROXIES is (on Render, TRUSTED_PROXIES is 3).
     """
     client = make_app(database_url, database, trusted_proxies=2).test_client()
 

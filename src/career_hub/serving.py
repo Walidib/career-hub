@@ -36,7 +36,8 @@ def init_app(app: Flask, settings: Settings) -> None:
         # x_proto say how many proxies to trust for each header.
         # - X-Forwarded-For: each proxy adds the address it received the
         #   request from, so the visitor's address is `trusted_proxies`
-        #   entries from the end (on Render: Cloudflare, then Render's own proxy).
+        #   entries from the end (on Render, 3: Cloudflare, Render's edge, and
+        #   Render's internal proxy).
         # - X-Forwarded-Proto: only the proxy next to the app sets it, so
         #   exactly one is trusted. With 2, ProxyFix would look for a second
         #   value that isn't there and leave the scheme as http.

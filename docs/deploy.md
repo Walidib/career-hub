@@ -118,8 +118,9 @@ curl -X POST -H "Authorization: Bearer $TASKS_TOKEN" https://<site address>/task
    IP" site), and `forwarded_for` shows the whole chain. If `client_ip` is
    `198.51.100.66`, the made-up address is trusted: `TRUSTED_PROXIES` is too
    high. If it's a Cloudflare address (104.x, 172.64–71.x and others), every
-   visitor shares one limit: it's too low. On Render it's 2: Cloudflare adds
-   the visitor's address, then Render's proxy adds Cloudflare's.
+   visitor shares one limit: it's too low. On Render it's 3. Reading
+   `forwarded_for` from the right: Render's internal proxy (10.x), Cloudflare,
+   then the visitor, with anything the visitor made up further left.
 
 ## Free plan limits
 
