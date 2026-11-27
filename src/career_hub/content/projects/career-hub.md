@@ -1,11 +1,11 @@
 ---
 title: Career hub
-summary: This site, built in the open with Flask. CV and portfolio pages, and call booking that PostgreSQL itself protects from race conditions (double bookings). Feature-complete with a Django rebuild coming next with enhanced and extended features.
-status: in progress
+summary: This site, built in the open with Flask. CV and portfolio pages, and call booking that PostgreSQL itself protects from race conditions (double bookings). Feature-complete; it stays in Flask as my personal site.
+status: complete
 tech: [Python 3.14, Flask, SQLAlchemy 2.1, PostgreSQL, Pydantic, Docker, pytest, Hypothesis, GitHub Actions]
 repository: https://github.com/Walidib/career-hub
 featured: true
-order: 1
+order: 2
 ---
 
 A Flask application written with type hints throughout and checked with
@@ -43,6 +43,6 @@ feature-complete: this page lists what it does, and what happens next.
 
 - **Launch:** deployment to a public host, with continuous deployment from
   `main`. After that, this site gets polish and maintenance only.
-- **A Django rebuild** in a new codebase: the same features, plus sign-in,
-  AWS flashcards (spaced-repetition practice for the AWS Certified Developer
-  exam), a job application tracker and more, followed by a FastAPI app.
+- **It stays in Flask.** My next project, a [live quiz app](/projects/live-quiz-app)
+  in Django and FastAPI on AWS, is a separate codebase: two projects across
+  Flask, Django and FastAPI show more than one rewrite would.

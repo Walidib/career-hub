@@ -126,12 +126,12 @@ def test_cards_and_pages_say_employment_or_personal(make_client: ClientFactory) 
 
 
 def test_shipped_projects_are_labelled(client: FlaskClient) -> None:
-    """The real projects: this site is personal, the client work is employment."""
+    """The real projects: this site and the quiz app are personal, the client work is employment."""
     listing = html(client, "/projects")
     home = html(client, "/")
 
     assert listing.count("Employment · Catch Digital (now GAIN Ltd)") == 3
-    assert listing.count("Personal project") == 1
+    assert listing.count("Personal project") == 2
     # The featured projects on the home page carry the same labels.
     assert "Personal project" in home
     assert "Employment · Catch Digital (now GAIN Ltd)" in home

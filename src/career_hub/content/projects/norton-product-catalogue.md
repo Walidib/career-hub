@@ -4,7 +4,7 @@ summary: A queue-driven product import for a Symfony-based product information p
 employer: Catch Digital (now GAIN Ltd)
 status: complete
 tech: [PHP, Symfony, Drupal, MySQL, Queues, Docker, WireMock, Aprimo, Asset Bank]
-order: 4
+order: 5
 ---
 
 Client work at Catch Digital (now GAIN Ltd). The code is private, so this page

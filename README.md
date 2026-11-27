@@ -343,7 +343,7 @@ GitHub Actions runs on pushes to `main` and `develop` and on pull requests into 
 - [x] Booking: availability, exclusion constraint, emails with calendar files, reschedule and cancel links, owner bookings page, abuse protection, data retention
 - [x] Design refresh to WCAG 2.2 AA
 - [ ] Deployment: host, production email, error tracking, backups, custom domain, continuous deployment
-- [ ] Next, in a new codebase: a Django rebuild with sign-in, AWS flashcards, a job application tracker and more, followed by a FastAPI app
+- [ ] Next, in a separate codebase: a live quiz app in Django and FastAPI, deployed serverless on AWS (this site stays in Flask)
 
 ## License
 

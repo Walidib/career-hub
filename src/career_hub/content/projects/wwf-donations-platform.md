@@ -5,7 +5,7 @@ employer: Catch Digital (now GAIN Ltd)
 status: complete
 tech: [PHP 8, Symfony, Drupal Commerce, React, REST APIs, Stripe, PayPal, Direct debit, Sentry]
 featured: true
-order: 2
+order: 3
 ---
 
 Client work at Catch Digital (now GAIN Ltd), since February 2022. The code is

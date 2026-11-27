@@ -49,7 +49,7 @@ profile:
     - Launched [this site](/projects/career-hub), built in Flask. It's feature-complete, so from here it gets polish and maintenance only.
     - Completed the **Microsoft Python Development** specialization (Coursera, 2026).
     - Preparing for **AWS Certified Developer – Associate**.
-    - Next, rebuilding this site in **Django** as a new codebase, adding sign-in, AWS flashcards, a job application tracker and more, followed by a **FastAPI** app.
+    - Building a [live quiz app](/projects/live-quiz-app) in **Django** and **FastAPI**, deployed serverless on **AWS**. Players join on their phones and questions run on timers.
 
 # The sections below follow the PDF CV, in its order: skills, the Python
 # project, work experience, then education and certifications.
